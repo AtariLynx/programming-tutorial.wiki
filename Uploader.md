@@ -3,3 +3,5 @@ The Atari Lynx hardware with the original Mikey ROM has a specific startup proce
 Before the reverse-engineering of the encryption process and the discovery of the public-private key pair, it was hard to get a custom game to run on the physical hardware. After the first discovered method to create custom cartridges, the creators of the BLL library included a way to upload game content to the Lynx over the ComLynx serial port. It is quite easy to include this upload capability in your own code. This article describes how this can be done.
 
 ## Details of upload implementation 
+
+![image](https://github.com/AtariLynx/ProgrammingTutorial/assets/5504642/c089b545-c7c9-4a93-9b0c-c2f29016d7e6)
