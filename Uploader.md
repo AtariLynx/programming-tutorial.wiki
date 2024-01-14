@@ -32,8 +32,8 @@ The serial connection needs to send the bytes from these three sections:
 2. **Init**: code details for what will be transmitted next
 3. **Transmit**: actual code that needs to be uploaded
 
-## Start sequence magic bytes
-The first two bytes are $81 and $50. The first on, $81 is a generic signal byte that is followed by `P`, `R` or `S`
+## Start sequence signalling bytes
+The first two bytes are $81 and $50. The first one, $81 is a debug signal byte that is followed by `P`, `R` or `S` for uploading, reset and creating a screenshot respectively. `P` has a hexadecimal value of $50. These two bytes are the signal to start the upload sequence. The IRQ handler will pass execution to the uploader routine and will never return 
 The code details from the init section contains enough to load, store and execute the uploaded code. The required bytes are:
 - **Load address** (in RAM)  
 This is the first address in RAM memory where the code will be stored after being received over the serial connection. The load address is also the address where execution starts after all code is received and stored. It is sent in Low-High byte order
