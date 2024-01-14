@@ -28,19 +28,19 @@ The documentation for BLL describes the sequence bytes for the uploader implemen
 ```
 
 The serial connection needs to send the bytes from these three sections:
-1. Start: magic bytes 
-2. Init: code details for what will be transmitted next
-3. Transmit: actual code that needs to be uploaded
+1. **Start**: magic bytes 
+2. **Init**: code details for what will be transmitted next
+3. **Transmit**: actual code that needs to be uploaded
 
+## Start sequence magic bytes
+The first two bytes are $81 and $50. The first on, $81 is a generic signal byte that is followed by `P`, `R` or `S`
 The code details from the init section contains enough to load, store and execute the uploaded code. The required bytes are:
-- **Load address** (in RAM)
+- **Load address** (in RAM)  
+This is the first address in RAM memory where the code will be stored after being received over the serial connection. The load address is also the address where execution starts after all code is received and stored. It is sent in Low-High byte order
+- **Length of code** (in bytes)  
+The length of the code is sent as a 16-bit number that is XOR'ed with `$FFFF` in Low-High byte order. The main reason for this is efficiency in the routine for the loop over the low and high byte of the length in the uploader routine.
 
-  This is the first address in RAM memory where the code will be stored after being received over the serial connection. The load address is also the address where execution starts after all code is received and stored. It is sent in Low-High byte order
-- **Length of code** (in bytes)
-
-  The length of the code is sent as a 16-bit number that is XOR'ed with `$FFFF` in Low-High byte order. The main reason for this is efficiency in the routine for the loop over the low and high byte of the length in the uploader routine.
-
-Typically, the init sequence data is determined from the file header that precedes a BLL .o file.
+Typically, the `init` sequence data is determined from the file header that precedes a BLL .o file.
 
 Here is an example of the first 10 bytes of some header of a BLL .o file:
 ```
