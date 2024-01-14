@@ -9,8 +9,28 @@ The picture shows the overall setup, with some bias towards cc65 and assumes the
 
 In the Atari Lynx all interrupts are timer driven, with the exception of timer 4, which is a serial timer, where the interrupt trigger is driven by the arrival or sending of a byte in `SERDAT`.
 
-Whenever an IRQ is triggered, the code execution will jump to the Interrupt Service Routine (ISR) located at the IRQ interrupt vector previously stored in `$FFFE` and `$FFFF`. The ISR will go through all registered IRQ handlers in order and also find the one for the uploader handler. This handler checks whether `INTSET` has timer 4 set. If not, it will return immediately. Otherwise, it is checking whether the recent data is a sequence of two magic bytes (`$81` and `$50` (or '`P`') to be precise). This will take at least two handlings of the serial interrupt, as only one byte is read per interrupt.
+Whenever an IRQ is triggered, the code execution will jump to the Interrupt Service Routine (ISR) located at the IRQ interrupt vector previously stored in `$FFFE` and `$FFFF`. The ISR will go through all registered IRQ handlers in order and also use the one for the uploader handler. This handler checks whether `INTSET` has timer 4 set, as that indicates an interrupt triggered by serial. If not, it will return immediately, because apparently the IRQ was caused by another timer. Otherwise, if the serial IRQ was detected, it is checking whether the received byte is part of a sequence of two magic bytes (`$81` and `$50` (or '`P`') to be precise). This will take at least two handlings of the serial interrupt, as only one byte is read per interrupt. If the two magic bytes are not received in order, it will keep checking on each new IRQ.
 
-If the magic bytes have been received, the uploader handler passes execution to a different routine that will load and store the actual code of the program that is uploaded. Once this routine is entered, there is no going back. The original code is overwritten and state of the processor is changed, so a normal return is not possible. During receiving, interrupts are disabled, as everything is focused on loading, storing and finally executing the new code.
+If the magic bytes have been received, the uploader handler passes execution to a different routine that will load and store the actual code of the program that is uploaded. Once this routine is entered, there is no going back. The original code is overwritten and the state of the processor is changed, so a normal return is not possible. During receiving, interrupts are disabled, as everything is focused on loading, storing and finally executing the new code.
 
 After the successful upload of the code it is executed. The code should do its own initialization preferably or rely on the already initialized hardware.
+
+# Uploading a program
+The uploading of a program requires you to send the magic bytes followed by details of the code and the actual code.
+The bytes are as follows:
+```
+Start sequence:
+  81, 50
+Init sequence:
+  LO(Start), HI(Start)                                   ; start address = destination
+  LO((Length-10) XOR $FFFF), HI((Length-10) XOR $FFFF)   ; length of data
+Transmit sequence:
+  ... ; data
+```
+
+Typically the init sequence data is determined from the BLL header that precedes an .o file.
+
+```
+80 08 02 00 14 0C 42 53 39 33              ......BS93
+```
+The first bytes `80 08` are the header marker bytes. The next two bytes `02 00` indicate the start (also load) address of the code in high-lo order. The following bytes `14 0C` are the length of the code fragment *including the header*.
