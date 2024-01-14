@@ -18,29 +18,50 @@ After the successful upload of the code it is executed. The code should do its o
 # Uploading a program
 The uploading of a program requires you to send specific bytes over the serial connection from your client device (mostly a laptop or desktop computer). The bytes include the magic bytes followed by details of the code and finally the actual code. The actual code is sent byte by byte and is stored as a sequential block in RAM memory.
 
-The code details required are:
-- Load address (in RAM)
-  This is the first address in RAM memory where the code will be stored after being received over the serial connection. The load address is also address where execution starts after all code is received and stored. 
-- Length of code (in bytes)
-  The length of the code is sent as a 16-bit number that is XOR'ed with `$FFFF` in LO-HI order. The main reason for this is efficiency in the routine for the loop over the low and high byte of the length.
+The documentation for BLL describes the sequence bytes for the uploader implementation:
+```
+*  start-sequence  : $81,"P"                       ; command : load program
+*  init-sequence   : LO(Start),HI(Start)           ; start address = dest.
+*  LO((Len-10) XOR $FFFF),HI((Len-10) XOR $FFFF)   ; and len of data
+*  Xmit-sequence : ....                            ; data
+*  checksum : none at all !! 
+```
 
-The load address, which is also the start address after loading, is sent LO-HI order. 
-Typically the init sequence data is determined from the BLL header that precedes an .o file.
+The serial connection needs to send the bytes from these three sections:
+1. Start: magic bytes 
+2. Init: code details for what will be transmitted next
+3. Transmit: actual code that needs to be uploaded
 
-Here is an example of the first 10 bytes of an .o file:
+The code details from the init section contains enough to load, store and execute the uploaded code. The required bytes are:
+- **Load address** (in RAM)
+
+  This is the first address in RAM memory where the code will be stored after being received over the serial connection. The load address is also the address where execution starts after all code is received and stored. It is sent in Low-High byte order
+- **Length of code** (in bytes)
+
+  The length of the code is sent as a 16-bit number that is XOR'ed with `$FFFF` in Low-High byte order. The main reason for this is efficiency in the routine for the loop over the low and high byte of the length in the uploader routine.
+
+Typically, the init sequence data is determined from the file header that precedes a BLL .o file.
+
+Here is an example of the first 10 bytes of some header of a BLL .o file:
 ```
 80 08 02 00 14 0C 42 53 39 33              ......BS93
 ```
-The first bytes `80 08` are the header marker bytes. The next two bytes `02 00` indicate the start (also load) address of the code in high-lo order. The following bytes `14 0C` are the length of the code fragment _including the header of 10 bytes total_.
-The actual length of the code is #$140C - 10 = $1402. The XOR'ed actual length is $1402 ^ $FFFF = $EBFD
+
+The first bytes `80 08` are the header marker bytes. The next two bytes `02 00` indicate the start (and load) address of the code $0200, in High-Low order. The following bytes `14 0C` are the length of the code fragment $140C = 5132 decimal _including the header of 10 bytes total_.
+So, the actual length of the code is 5132 - 10 = 5121 = $1402. 
+
+The XOR'ed actual length is $1402 ^ $FFFF = $EBFD
 
 Taking this example the initial bytes to send for uploading are:
 
 ```
-81 50 
-00 02 
-
+81 50         ; init sequence
+00 02         ; start address hi-lo
+FD EB         ; (length - 10) ^ $FFFF hi-lo
+42 53 39 33   ; BS93 special bytes
+...           ; code bytes
 ```
+
 For a given load address `Start` and a code length `Length` the entire sequence of bytes is as follows:
 ```
 Start sequence:
