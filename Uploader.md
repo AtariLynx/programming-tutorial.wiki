@@ -32,14 +32,28 @@ The serial connection needs to send the bytes from these three sections:
 2. **Init**: code details for what will be transmitted next
 3. **Transmit**: actual code that needs to be uploaded
 
-## Start sequence signalling bytes
-The first two bytes are $81 and $50. The first one, $81 is a debug signal byte that is followed by `P`, `R` or `S` for uploading, reset and creating a screenshot respectively. `P` has a hexadecimal value of $50. These two bytes are the signal to start the upload sequence. The IRQ handler will pass execution to the uploader routine and will never return 
-The code details from the init section contains enough to load, store and execute the uploaded code. The required bytes are:
+## Start section debug bytes
+The first two bytes are $81 and $50. The first one, $81 is a debug signal byte from the BLL libraries. It comes from a range of $81 to $86 to facilitate debugging, each byte representing a different . The $81 header byte is followed by `P`, `R` or `S` for uploading, reset and creating a screenshot respectively. `P` has a hexadecimal value of $50, so for uploading this is the second byte to second. 
+
+The two bytes signal a start of the upload sequence. The IRQ handler will pass execution to the uploader routine and will never return. 
+
+## Init section to load code
+As soon as the IRQ handler passes control to the uploader routine, it starts accepting 4 bytes in the init sequence. The sequence contains details about the load that will be loaded. It will use this to load, store and execute the uploaded code.
+
+The four required bytes in the init sequence are:
 - **Load address** (in RAM)  
 This is the first address in RAM memory where the code will be stored after being received over the serial connection. The load address is also the address where execution starts after all code is received and stored. It is sent in Low-High byte order
 - **Length of code** (in bytes)  
 The length of the code is sent as a 16-bit number that is XOR'ed with `$FFFF` in Low-High byte order. The main reason for this is efficiency in the routine for the loop over the low and high byte of the length in the uploader routine.
 
+## Transmit section
+The code will be transmitted after the init sequence. The routine receives as many bytes as where indicated in the init bytes. The received bytes need to be sent in order from lowest memory at the load address start in a contiguous block. The total number of bytes in the block must match the length from init. 
+
+During receiving and storing of the uploaded bytes any present code will be overwritten in RAM memory. The loader routine should be in a memory area that is not overlapping with this contiguous block, as it will destroy its own loading logic and halt operations.
+
+After all bytes have been received, execution is passed to the loaded code, by making a `JMP` to the load address. 
+
+# A practical example  
 Typically, the `init` sequence data is determined from the file header that precedes a BLL .o file.
 
 Here is an example of the first 10 bytes of some header of a BLL .o file:
@@ -62,13 +76,3 @@ FD EB         ; (length - 10) ^ $FFFF hi-lo
 ...           ; code bytes
 ```
 
-For a given load address `Start` and a code length `Length` the entire sequence of bytes is as follows:
-```
-Start sequence:
-  81, 50
-Init sequence:
-  LO(Start), HI(Start)                                   ; start address = destination
-  LO((Length-10) XOR $FFFF), HI((Length-10) XOR $FFFF)   ; length of data
-Transmit sequence:
-  ... ; data
-```
