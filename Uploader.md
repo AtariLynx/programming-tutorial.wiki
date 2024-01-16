@@ -53,14 +53,13 @@ During receiving and storing of the uploaded bytes any present code will be over
 
 After all bytes have been received, execution is passed to the loaded code, by making a `JMP` to the load address. 
 
-# A practical example  
+### A practical example
 Typically, the `init` sequence data is determined from the file header that precedes a BLL .o file.
 
 Here is an example of the first 10 bytes of some header of a BLL .o file:
 ```
 80 08 02 00 14 0C 42 53 39 33              ......BS93
 ```
-
 The first bytes `80 08` are the header marker bytes. The next two bytes `02 00` indicate the start (and load) address of the code $0200, in High-Low order. The following bytes `14 0C` are the length of the code fragment $140C = 5132 decimal _including the header of 10 bytes total_.
 So, the actual length of the code is 5132 - 10 = 5121 = $1402. 
 
@@ -69,10 +68,8 @@ The XOR'ed actual length is $1402 ^ $FFFF = $EBFD
 Taking this example the initial bytes to send for uploading are:
 
 ```
-81 50         ; init sequence
-00 02         ; start address hi-lo
+81 50         ; start sequence
+00 02         ; load address hi-lo
 FD EB         ; (length - 10) ^ $FFFF hi-lo
-42 53 39 33   ; BS93 special bytes
 ...           ; code bytes
 ```
-
