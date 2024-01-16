@@ -2,7 +2,7 @@ The Atari Lynx hardware with the original Mikey ROM has a specific startup proce
 
 Before the reverse-engineering of the encryption process and the discovery of the public-private key pair, it was hard to get a custom game to run on the physical hardware. After the first discovered method to create custom cartridges, the creators of the BLL library included a way to upload game content to the Lynx over the ComLynx serial port. It is quite easy to include this upload capability in your own code. This article describes how this can be done.
 
-## Overview of upload implementation
+# Overview of upload implementation
 The upload facility is implemented in both BLL and the Lynx library for cc65. You can find the code in `upload.m65` for BLL and in `uploader.s` for cc65. The implementations are mostly the same and differ only in the way the interrupt routines are setup and handled.
 The picture shows the overall setup, with some bias towards cc65 and assumes the TGI library is being used. 
 ![image](https://github.com/AtariLynx/ProgrammingTutorial/assets/5504642/c089b545-c7c9-4a93-9b0c-c2f29016d7e6)
@@ -53,7 +53,7 @@ During receiving and storing of the uploaded bytes any present code will be over
 
 After all bytes have been received, execution is passed to the loaded code, by making a `JMP` to the load address. 
 
-### A practical example
+## A practical example
 An uploadable file must be directly executable from its start and load address. This might be $0200, or any other chosen starting memory address in RAM, typically as low as possible, but after the zeropage and page 1 for the stack. Object files (`.o` or `.com` files) created by BLL and newcc65 are suitable. cc65 generated `.o` files not so much. 
 
 Let's put together all data that needs to be uploaded. The prolog bytes in the start sequence are easy, since they are fixed.
@@ -76,3 +76,5 @@ Taking this example the initial bytes to send for uploading are:
 FD EB         ; (length - 10) ^ $FFFF hi-lo
 ...           ; code bytes
 ```
+# Adding upload capabilities to your code
+If you want to include the upload capabilities to your code, you need to do several things
