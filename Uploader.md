@@ -54,7 +54,10 @@ During receiving and storing of the uploaded bytes any present code will be over
 After all bytes have been received, execution is passed to the loaded code, by making a `JMP` to the load address. 
 
 ### A practical example
-Typically, the `init` sequence data is determined from the file header that precedes a BLL .o file.
+An uploadable file must be directly executable from its start and load address. This might be $0200, or any other chosen starting memory address in RAM, typically as low as possible, but after the zeropage and page 1 for the stack. Object files (`.o` or `.com` files) created by BLL and newcc65 are suitable. cc65 generated `.o` files not so much. 
+
+Let's put together all data that needs to be uploaded. The prolog bytes in the start sequence are easy, since they are fixed.
+The `init` sequence data is typically determined from the file header that precedes a BLL .o file.
 
 Here is an example of the first 10 bytes of some header of a BLL .o file:
 ```
