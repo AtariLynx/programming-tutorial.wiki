@@ -21,9 +21,9 @@ The UART of the Lynx is a circuit that lives inside of Mikey. The UART supports 
 The data that is transmitted over the wire has the following 11-bits format:
 ![image](https://github.com/AtariLynx/ProgrammingTutorial/assets/5504642/ccd7a1c7-2c2d-4779-89f5-cefe81a59471)
 
-The start bit and stop bit are always present and have a values of 0 and 1 respectively. This is a common choice as it will make sure that there is always a transition between the stop and start bit (1 to o). The data is sent with the least significant bit first (LSB).
+The start bit and stop bit are always present and have a values of `0` and `1` respectively. This is a common choice as it will make sure that there is always a transition between the stop and start bit (`1` to `0`). The data is sent with the least significant bit first (LSB).
 
-The parity bit is set depending on a chosen setting. The Lynx supports the variations of Odd, Even, Mark and Space. The omission of None means that the 9th bit is always sent. Not all of the parity settings are actually useable in a real-life scenario. For odd and even parity the bit is set appropriate. However, the hardware has a flaw that results in the parity calculation to include the parity bit itself. The Lynx can communicate with another Lynx just fine, because both have this bug. On the other hand, the Lynx will have a hard time communicating with non-Lynx devices (such as a PC with a serial port) that will check the parity bit the normal way.
+The parity bit is set depending on a chosen setting. The Lynx supports the variations of `Odd`, `Even`, `Mark` and `Space`. Since `None` is not supported the 9th bit is always sent. For odd and even parity the parity bit is set depending on the parity calculation. The Epyx documentation mentions a hardware flaw that results in the parity calculation to include the parity bit itself. The parity bit is actually set correctly. The Lynx can communicate with another Lynx and non-Lynx devices (such as a PC with a serial port) perfectly, regardless of the 
 
 The Lynx’s UART has a TX, RX and GND line for send, receive and ground. The peculiar thing about the Lynx wiring of the cable is that the RX and TX are connected together inside the ComLynx cable.
 
@@ -33,7 +33,7 @@ The design choice to connect RX and TX together has a lot of consequences:
 
 * The hardware now has the simplest setup. 
 * Whatever a Lynx transmits is also received by himself.
-* The Lynx can detect when there is something connected to the ComLynx port, because it will be “short-circuited”.
+* The Lynx can detect when there is something connected to the ComLynx port, because it will be 'short-circuited'.
 * No hardware or software handshakes are possible.
 * When one Lynx talks, all others must listen to avoid transmission errors.
 
