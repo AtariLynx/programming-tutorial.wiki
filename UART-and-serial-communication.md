@@ -1,4 +1,4 @@
-The Lynx has an interesting feature that sets it apart from other handheld consoles. The ability to connect up to 16 Lynxes and allow them to communicate with one another. ComLynx was the official name for the connection capability of one or more Lynx consoles. We will get started with the basics of serial communication and the hardware inside the Lynx. This helps understand how everything works and gives valuable insights before we move up an abstraction level by using the CC65 serial driver.
+The Lynx has an interesting feature that sets it apart from other handheld consoles. The ability to connect up to 16 Lynxes and allow them to communicate with one another. ComLynx was the official name for the connection capability of one or more Lynx consoles. We will get started with the basics of serial communication and the hardware inside the Lynx. This helps understand how everything works and gives valuable insights before we move up an abstraction level by using the cc65 serial driver.
 
 # Primer in UART and serial communication
 Before we dive into ComLynx we need a good understanding of UART and the serial form of communication that comes with it. [UART](http://en.wikipedia.org/wiki/UART) is short for Universal Asynchronous Receiver/Transmitter and is a piece of hardware (an integrated circuit) that can do serial communication over a small number of data lines. Usually, the physical communication interface between two such hardware components consists of a cable that has a couple of wires, each with a dedicated purpose. Typically, these are a ground (GND) and a receive (RX) and transmit (TX) line at a minimum. Other lines (CTS, RTS, DSR, DTR) can help create a more robust communication allowing for handshakes and transmission control. The Lynx does not have these, so let’s steer clear of those.
@@ -87,23 +87,28 @@ There are several other registers in the Lynx that behave this way. If you want 
 
 # Inside UART transmitter
 
-A deeper look at the way the data is being transmitted will explain how the byte travels through the UART transmitter. It is important to realize that the TXRDY bit refers to the holding register, while the TXEMPTY bit represents both empty state of the holding and the shift register.
+A deeper look at the way the data is being transmitted will explain how the byte travels through the UART transmitter. It is important to realize that the `TXRDY` bit refers to the holding register, while the `TXEMPTY` bit represents both empty state of the holding and the shift register.
 
-Here’s how the various states of the TXRDY and TXEMPTY bits change throughout the lifecycle of sending. The scenario shows how two bytes are sent in sequence from the start when no transmission has been done yet.
+Here’s how the various states of the `TXRDY` and `TXEMPTY` bits change throughout the lifecycle of sending. The scenario shows how two bytes are sent in sequence from the start when no transmission has been done yet.
 
 ![image](https://github.com/AtariLynx/ProgrammingTutorial/assets/5504642/711e229c-b559-4d58-a995-c6a0e42778f0)
+
 At first the holding register and sending shift register are both empty. TX is ready and empty.
 
 ![image](https://github.com/AtariLynx/ProgrammingTutorial/assets/5504642/e29a1734-16c6-4f9b-a787-392593102c96)
+
 A byte is loaded into the holding buffer by a write to SERDAT. TX is no longer ready nor empty.
 
 ![image](https://github.com/AtariLynx/ProgrammingTutorial/assets/5504642/0fc57807-67fc-4d32-b959-ed5ae0ac5881)
+
 The byte is transferred from the holding to the shift register. TX is ready for new input in the holding register.
 
 ![image](https://github.com/AtariLynx/ProgrammingTutorial/assets/5504642/29266f7d-cf3f-492c-94c1-5b86ec3deae9)
+
 The shift register is pushing out the bits of the data. In the meantime, new data is loaded into the holding register.
 
 ![image](https://github.com/AtariLynx/ProgrammingTutorial/assets/5504642/fbf1cd0e-8e36-4fbe-ba11-e89fba226204)
+
 When all data has been loaded into the shift register and transmitted both register will be empty again as in the starting situation. 
 
 The reverse is true for receiving data, except that the data is eventually put into the receive holding register, which can be read from `SERDAT`.
