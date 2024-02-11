@@ -74,5 +74,6 @@ The most important two memory locations in the Lynx are `SERCTL` (`0xFD8C`) and 
 
 | Bit | Flag| Write | Read | 
 |---|---|---|---|
-|  |  |*TXINTEN* <br/>*Transmitter interrupt enable* <br/>The interrupt bit for timer 4 will correspond to the transmitter ready bit (i.e. you can put a new character in SERDAT) | *TXRDY* <br/> *Transmitter buffer empty* <br/>The buffer to hold data is ready to accept another byte. You can write it to SERDAT. |
+| 7 | %10000000 |**TXINTEN: Transmitter interrupt enable** <br/>The interrupt bit for timer 4 will correspond to the transmitter ready bit (i.e. you can put a new character in SERDAT) | **TXRDY: Transmitter buffer empty** <br/>The buffer to hold data is ready to accept another byte. You can write the byte to transmit to SERDAT. |
+
 There are several other registers in the Lynx that behave this way. If you want to refer to the value written to `SERCTL` you need to maintain a 'shadow register' in memory yourself. Every time a value is written to `SERCTL`, the same value must be written to the shadow register as well. Reading back your previously written value is possible by evaluating the shadow register, not the `SERCTL` register itself, as this gives different values.
