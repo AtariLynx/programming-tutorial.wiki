@@ -47,7 +47,7 @@ The UART send and receive mechanism uses timer 4 as its clock to generate the bi
 
 It’s your choice whether you want to use interrupts for sending and receiving or not. Using interrupts you can continue doing other stuff, so this is a reasonable option when you are performing other tasks (such as gameplay) and want to send and receive data in the meantime during interrupt handling. On the other hand, should you have a dedicated part of your program/game that does send or receive only, you can use the send and receive flags to check whether you should use read or write data.
 
-# A programmer’s look at UART
+# Baud rate and serial timer
 
 Now that we know what the hardware looks like and how it behaves, it is time to look at the programming side of things again. The Lynx has various hardware registers inside Mikey that have a memory address so you can change settings for the UART hardware and help send and receive data.
 
@@ -65,3 +65,11 @@ Some examples of baud rate calculations:
 |3  | 1 µs   | 1 MHz  | 1000000/((3+1)·8) = 31250 Bps  |
 |12  | 1 µs   | 1 MHz  | 1000000/((12+1)·8) = 9615 Bps  |
 |51   | 8 µs  | 125 kHz  | 125000/((51+1)·8) = 300 Bps  |
+
+# Programming UART hardware in Atari Lynx
+
+The most important two memory locations in the Lynx are `SERCTL` (`0xFD8C`) and `SERDAT` (`0xFD8D`). The first, `SERCTL`, refers to the serial control register and allows you to change settings. `SERDAT` is where you will read or write the serial data.
+
+`SERCTL` turns out to be a weird register. The behavior is totally different when writing to or reading from it. In other words, when you write a specific value, and then read it, you will probably get a different value from the one you wrote.
+
+There are several other registers in the Lynx that behave this way. If you want to refer to the value written to `SERCTL` you need to maintain a 'shadow register' in memory yourself. Every time a value is written to `SERCTL`, the same value must be written to the shadow register as well. Reading back your previously written value is possible by evaluating the shadow register, not the `SERCTL` register itself, as this gives different values.
