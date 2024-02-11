@@ -77,10 +77,35 @@ The most important two memory locations in the Lynx are `SERCTL (address 0xFD8C)
 | 7 | %10000000 | **TXINTEN: Transmitter interrupt enable** <br/>The interrupt bit for timer 4 will correspond to the transmitter ready bit (i.e. you can put a new character in `SERDAT`) | **TXRDY: Transmitter buffer empty** <br/>The buffer to hold data is ready to accept another byte. You can write the byte to transmit to `SERDAT` |
 | 6 | %01000000 | **RXINTEN: Receiver interrupt enable** <br/> With this enabled the interrupt bit for timer 4 will correspond to the receiver ready bit (i.e. a character was received and can be read from `SERDAT`) | **RXRDY: Receive character ready** <br/> A character was received and can be read from `SERDAT`. |
 | 5 | %00100000 | **0 (zero) for future compatibility** No idea what they meant to keep compatible in the future | **TXEMPTY: Transmitter totally done** <br/> The transmitter has both an empty buffer and shift register. All offered data has been sent completely |
-| 4 | %00010000 | **PAREN: Parity bit enabled** <br/> The parity checking is enabled and the parity bit will be calculated according to the odd or even setting (see `PAREVEN`) | **PARERR: Received parity error** The data that was received had a parity error, so the parity bit did not match according to the parity setting |
+| 4 | %00010000 | **PAREN: Parity bit enabled** <br/> The parity checking is enabled and the parity bit will be calculated according to the odd or even setting (see `PAREVEN`) | **PARERR: Received parity error** <br/> The data that was received had a parity error, so the parity bit did not match according to the parity setting |
 | 3 | %00001000 | **RESETERR: Resets all errors** <br/> Writing a value with this bit set will clear all three errors (parity, framing and overrun) should they be set | **OVERRUN: Received overrun error** <br/> The data in the receive holding register was not read quickly enough. The new data could not be delivered |
 | 2 | %00000100 | **TXOPEN** <br/> `1`: Open Collector <br/> `0`: TTL driver <br/> Choose between these two modes of transmission. A bug in the hardware causes the state of the output to be high after power up. The advice is to set the bit to Open Collector (`1`) to fix the problem | **FRAMERR: Received framing error** <br/> There was an error in the frame. That probably means that from the suspected start bit the stop bit was not received at the expected moment. It usually means that more than one Lynx is sending at the same time | 
 | 1 | %00000010 | **TXBRK: Sends a break** <br/> For as long as this bit remains `1`. It should be set at least for a 24 bit period according to the current baud rate. The specification mentions that a break is a start bit followed by 8 zero data bits, a parity bit and the absence of a stop bit at the expected time | **RXBRK: Break received** <br/> A break was received because for at least 24 bits of transmit time, there was a high signal |
 | 0 | %00000001 | **PAREVEN** <br/> `1`: Even parity (or Mark) <br/> `0`: Odd parity (or Space) <br/> This parity is used for both sending and receiving. When `PAREN` is `1` these parity values are used. If `PAREN` is `0` then the value in parentheses is used (Mark or Space) as the value of the 9th bit | **PARBIT: 9th bit** <br/> This bit reflects the parity bit of a received frame. It is set to the parity calculation when `PAREN` is `1`. Or it is whatever `PAREVEN` is at sender when `PAREN` is `0` | 
 
 There are several other registers in the Lynx that behave this way. If you want to refer to the value written to `SERCTL` you need to maintain a 'shadow register' in memory yourself. Every time a value is written to `SERCTL`, the same value must be written to the shadow register as well. Reading back your previously written value is possible by evaluating the shadow register, not the `SERCTL` register itself, as this gives different values.
+
+# Inside UART transmitter
+
+A deeper look at the way the data is being transmitted will explain how the byte travels through the UART transmitter. It is important to realize that the TXRDY bit refers to the holding register, while the TXEMPTY bit represents both empty state of the holding and the shift register.
+
+Here’s how the various states of the TXRDY and TXEMPTY bits change throughout the lifecycle of sending. The scenario shows how two bytes are sent in sequence from the start when no transmission has been done yet.
+
+![image](https://github.com/AtariLynx/ProgrammingTutorial/assets/5504642/711e229c-b559-4d58-a995-c6a0e42778f0)
+At first the holding register and sending shift register are both empty. TX is ready and empty.
+
+![image](https://github.com/AtariLynx/ProgrammingTutorial/assets/5504642/e29a1734-16c6-4f9b-a787-392593102c96)
+A byte is loaded into the holding buffer by a write to SERDAT. TX is no longer ready nor empty.
+
+![image](https://github.com/AtariLynx/ProgrammingTutorial/assets/5504642/0fc57807-67fc-4d32-b959-ed5ae0ac5881)
+The byte is transferred from the holding to the shift register. TX is ready for new input in the holding register.
+
+![image](https://github.com/AtariLynx/ProgrammingTutorial/assets/5504642/29266f7d-cf3f-492c-94c1-5b86ec3deae9)
+The shift register is pushing out the bits of the data. In the meantime, new data is loaded into the holding register.
+
+![image](https://github.com/AtariLynx/ProgrammingTutorial/assets/5504642/fbf1cd0e-8e36-4fbe-ba11-e89fba226204)
+When all data has been loaded into the shift register and transmitted both register will be empty again as in the starting situation. 
+
+The reverse is true for receiving data, except that the data is eventually put into the receive holding register, which can be read from `SERDAT`.
+
+The UART will always check the parity bit on received data whether `PAREN` is set to enabled or not. It does look at the PAREVEN bit, so for Even and Odd a calculation is done correctly, but for Mark and Space it only compares the value of the bit to the setting. Any parity errors are always reported through the `PARERR` bit in a read from `SERCTL`. You can inspect the value of the parity bit through `PARBIT` in the `SERCTL` register by reading from it. You should check Mark and Space manually and ignore the `PARERR` bit.
