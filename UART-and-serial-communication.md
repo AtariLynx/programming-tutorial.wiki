@@ -45,5 +45,23 @@ To send something you first put a byte in the holding register. The hardware tra
 
 The UART send and receive mechanism uses timer 4 as its clock to generate the bit rate and it can fire interrupts (IRQ) when actually sending or transmitting. Indirectly the interrupts are a way of notifying you of a newly received byte or an empty holding register. In the interrupt handler you can check flags (TXRDY and RXRDY as we’ll see in a moment) to see whether a byte was sent or received. If so, you should put a new byte in the holding to keep the outbound dataflow going and you should read received bytes quick enough before the next one arrives. Should you be slow to put in a new byte to transmit, you’re wasting time sending all data. If you are too late to pick up a byte from the receive holding register, you will get an overflow because the receiver cannot place the new byte and loses some data.
 
-It’s your choice whether you want to use interrupts for sending and receiving or not. Using interrupts you can continue doing other stuff, so this is a reasonable option when you are performing other tasks (such as gameplay) and want to send and receive data in the meantime during interrupt handling. On the other hand, should you have a dedicated part of your program/game that does send or receive only, you can use the send and receive flags to check whether you should use read.
+It’s your choice whether you want to use interrupts for sending and receiving or not. Using interrupts you can continue doing other stuff, so this is a reasonable option when you are performing other tasks (such as gameplay) and want to send and receive data in the meantime during interrupt handling. On the other hand, should you have a dedicated part of your program/game that does send or receive only, you can use the send and receive flags to check whether you should use read or write data.
 
+# A programmer’s look at UART
+
+Now that we know what the hardware looks like and how it behaves, it is time to look at the programming side of things again. The Lynx has various hardware registers inside Mikey that have a memory address so you can change settings for the UART hardware and help send and receive data.
+
+First of all, the UART uses the serial timer, which is timer 4, to serve as the baud rate generator. So, by setting the time of each timer tick and the countdown period you can indirectly specify the baud rate. The baud rate is calculated by determining the time it takes to send 8 bits when timer 4 has a particular speed. The baud rate calculation is as follows:
+
+![image](https://github.com/AtariLynx/ProgrammingTutorial/assets/5504642/26974d37-1939-4531-bd66-2302c7f95bbe)
+
+where r<sub>timer4</sub> and f<sub>timer4</sub> are the reload (countdown number) value and frequency of timer 4. The countdown value is set to a minimum of 1, but the timer will trigger when it underflows (from 0 to a virtual -1). It will need a minimum of two timer periods to trigger. The frequency inverted gives the number of clock ticks per seconds. The end result is the baud rate as it is frequently used (bytes per second) for devices, but not the official definition of bits per second.
+
+Some examples of baud rate calculations:
+
+|Reload   |Clock speed   | Frequency  | Baud rate  |
+|---|---|---|---|
+|1   | 1 µs   | 1 MHz  | 1000000/((1+1)·8) = 62500 Bps  |
+|3  | 1 µs   | 1 MHz  | 1000000/((3+1)·8) = 31250 Bps  |
+|12  | 1 µs   | 1 MHz  | 1000000/((12+1)·8) = 9615 Bps  |
+|51   | 8 µs  | 125 kHz  | 125000/((51+1)·8) = 300 Bps  |
