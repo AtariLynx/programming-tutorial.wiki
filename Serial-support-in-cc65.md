@@ -1,0 +1,1 @@
+The serial support library of cc65 has full support for the Atari Lynx.
