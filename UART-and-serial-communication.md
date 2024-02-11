@@ -66,14 +66,21 @@ Some examples of baud rate calculations:
 |12  | 1 µs   | 1 MHz  | 1000000/((12+1)·8) = 9615 Bps  |
 |51   | 8 µs  | 125 kHz  | 125000/((51+1)·8) = 300 Bps  |
 
-# Programming UART hardware in Atari Lynx
+# UART hardware registers
 
-The most important two memory locations in the Lynx are `SERCTL` (`0xFD8C`) and `SERDAT` (`0xFD8D`). The first, `SERCTL`, refers to the serial control register and allows you to change settings. `SERDAT` is where you will read or write the serial data.
+The most important two memory locations in the Lynx are `SERCTL (address 0xFD8C)` and `SERDAT (address 0xFD8D)`. The first, `SERCTL`, refers to the serial control register and allows you to change settings. `SERDAT` is where you will read or write the serial data.
 
 `SERCTL` turns out to be a weird register. The behavior is totally different when writing to or reading from it. In other words, when you write a specific value, and then read it, you will probably get a different value from the one you wrote.
 
 | Bit | Flag| Write | Read | 
 |---|---|---|---|
-| 7 | %10000000 |**TXINTEN: Transmitter interrupt enable** <br/>The interrupt bit for timer 4 will correspond to the transmitter ready bit (i.e. you can put a new character in SERDAT) | **TXRDY: Transmitter buffer empty** <br/>The buffer to hold data is ready to accept another byte. You can write the byte to transmit to SERDAT. |
+| 7 | %10000000 | **TXINTEN: Transmitter interrupt enable** <br/>The interrupt bit for timer 4 will correspond to the transmitter ready bit (i.e. you can put a new character in `SERDAT`) | **TXRDY: Transmitter buffer empty** <br/>The buffer to hold data is ready to accept another byte. You can write the byte to transmit to `SERDAT` |
+| 6 | %01000000 | **RXINTEN: Receiver interrupt enable** <br/> With this enabled the interrupt bit for timer 4 will correspond to the receiver ready bit (i.e. a character was received and can be read from `SERDAT`) | **RXRDY: Receive character ready** <br/> A character was received and can be read from `SERDAT`. |
+| 5 | %00100000 | **0 (zero) for future compatibility** No idea what they meant to keep compatible in the future | **TXEMPTY: Transmitter totally done** <br/> The transmitter has both an empty buffer and shift register. All offered data has been sent completely |
+| 4 | %00010000 | **PAREN: Parity bit enabled** <br/> The parity checking is enabled and the parity bit will be calculated according to the odd or even setting (see `PAREVEN`) | **PARERR: Received parity error** The data that was received had a parity error, so the parity bit did not match according to the parity setting |
+| 3 | %00001000 | **RESETERR: Resets all errors** <br/> Writing a value with this bit set will clear all three errors (parity, framing and overrun) should they be set | **OVERRUN: Received overrun error** <br/> The data in the receive holding register was not read quickly enough. The new data could not be delivered |
+| 2 | %00000100 | **TXOPEN** <br/> `1`: Open Collector <br/> `0`: TTL driver <br/> Choose between these two modes of transmission. A bug in the hardware causes the state of the output to be high after power up. The advice is to set the bit to Open Collector (`1`) to fix the problem | **FRAMERR: Received framing error** <br/> There was an error in the frame. That probably means that from the suspected start bit the stop bit was not received at the expected moment. It usually means that more than one Lynx is sending at the same time | 
+| 1 | %00000010 | **TXBRK: Sends a break** <br/> For as long as this bit remains `1`. It should be set at least for a 24 bit period according to the current baud rate. The specification mentions that a break is a start bit followed by 8 zero data bits, a parity bit and the absence of a stop bit at the expected time | **RXBRK: Break received** <br/> A break was received because for at least 24 bits of transmit time, there was a high signal |
+| 0 | %00000001 | **PAREVEN** <br/> `1`: Even parity (or Mark) <br/> `0`: Odd parity (or Space) <br/> This parity is used for both sending and receiving. When `PAREN` is `1` these parity values are used. If `PAREN` is `0` then the value in parentheses is used (Mark or Space) as the value of the 9th bit | **PARBIT: 9th bit** <br/> This bit reflects the parity bit of a received frame. It is set to the parity calculation when `PAREN` is `1`. Or it is whatever `PAREVEN` is at sender when `PAREN` is `0` | 
 
 There are several other registers in the Lynx that behave this way. If you want to refer to the value written to `SERCTL` you need to maintain a 'shadow register' in memory yourself. Every time a value is written to `SERCTL`, the same value must be written to the shadow register as well. Reading back your previously written value is possible by evaluating the shadow register, not the `SERCTL` register itself, as this gives different values.
