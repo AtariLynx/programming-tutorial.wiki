@@ -4,4 +4,34 @@ The serial support includes:
 * (Un)installing a specific serial driver
 * Opening and closing a port for serial communication
 * Reading and writing single bytes to the port (referred to as get and put)
-  
+
+# Opening a serial port
+Before you can start sending or receiving bytes across the ComLynx serial port, the communication stack needs to be initialized. The Lynx does not require any loading and installation of drivers. It is simply a matter of opening the port. You do need to know how you want to communicate first. The connection details include the following:
+* Number of bits per datagram 
+* Use a stop bit in transmission
+* Parity bit behavior
+* Baud rate
+* Handshake behavior
+
+The Lynx has a number of fixed or required elements. For example, the datagram is always 11 bits, consisting of the start bit, 8 bits of data, a parity bit and a stop bit. This cannot be changed. The only choice is what the state of the parity bit is, based on the parity calculation of Odd and Even, or the static value of Mark and Space. 
+
+The cc65 serial library offers a structure `ser_params` that contains these values in a single memory unit
+```
+struct ser_params {
+    unsigned char       baudrate;       /* Baudrate */
+    unsigned char       databits;       /* Number of data bits */
+    unsigned char       stopbits;       /* Number of stop bits */
+    unsigned char       parity;         /* Parity setting */
+    unsigned char       handshake;      /* Type of handshake to use */
+};
+```
+The baud rates in cc65 are not all available or supported for the Lynx hardware.
+```
+    struct ser_params params = {
+        SER_BAUD_9600,
+        SER_BITS_8, // Only 8 bits are supported
+        SER_STOP_1, // Must be 1 stop bit
+        SER_PAR_EVEN, // SER_PAR_NONE is not allowed
+        SER_HS_SW // No handshake support
+    };
+```
