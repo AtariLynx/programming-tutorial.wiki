@@ -25,13 +25,18 @@ struct ser_params {
     unsigned char       handshake;      /* Type of handshake to use */
 };
 ```
-The baud rates in cc65 are not all available or supported for the Lynx hardware.
+The following baud rates in cc65 are all recognized rates across the various hardware configurations:
+45.5, 50, 56.875, 75, 110, 134.5, 150, 300, 600, 1200, 1800, 2400, 3600, 4800, 7200, 9600, 19200, 31250, 38400, 57600, 62500, 115200, 230400.
+Each serial library for a particular device implements the relevant and possible baud rates for it. Out of the available baud rates, the Lynx supports these:
+300, 600, 1200, 1800, 2400, 4800, 9600, 31250 and 62500. Out of these the rates of `9600` and `62500` are the most common.
+
+
 ```
-    struct ser_params params = {
-        SER_BAUD_9600,
-        SER_BITS_8, // Only 8 bits are supported
-        SER_STOP_1, // Must be 1 stop bit
-        SER_PAR_EVEN, // SER_PAR_NONE is not allowed
-        SER_HS_SW // No handshake support
-    };
+struct ser_params params = {
+  SER_BAUD_9600,
+  SER_BITS_8, // Only 8 bits are supported
+  SER_STOP_1, // Must be 1 stop bit
+  SER_PAR_EVEN, // SER_PAR_NONE is not allowed
+  SER_HS_SW // No handshake support
+};
 ```
