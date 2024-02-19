@@ -41,7 +41,7 @@ struct ser_params params = {
 };
 ```
 
-The serial port is opened by calling `ser_open` while passing in the struct for the details of the connection. The call returns an error code indicating whether the call succeeded or not. On a successful call the result will be `SER_ERR_OK`. All other return values represent a particular error condition.  
+The serial port is opened by calling `ser_open(&params)` while passing in the address of the struct with the details for the connection. The call returns an error code indicating whether the call succeeded or not. On a successful call the result will be `SER_ERR_OK`. All other return values represent a particular error condition.  
 
 The serial implementation for the Lynx will only return four potential error codes. 
 * **SER_ERR_NO_DEVICE**: Device not found
@@ -50,5 +50,34 @@ The serial implementation for the Lynx will only return four potential error cod
 * **SER_ERR_OVERFLOW**: No room in send buffer
 
 The first two are relevant during opening as these mean that the opening of the serial port failed. 
-Typically, you would use `SER_HS_NONE` to skip any handshake signals (CTS, DTR, CTR or DTS) as the Lynx does not support these. If you want to verify that the ComLynx cable is inserted, you can use the `SER_HS_SW` software handshake to check for the presence of a ComLynx cable. This way it is possible to opt-in on the check. Note that `SER_HS_SW` does not give any additional checks after opening the serial port. In other words, removing the ComLynx cable later on will not result in any errors.
 
+## ComLynx cable detection
+Typically, you would use `SER_HS_NONE` to skip any handshake signals (CTS, DTR, CTR or DTS) as the Lynx does not support these. If you want to verify that the ComLynx cable is inserted, you can use the `SER_HS_SW` software handshake to check for the presence of a ComLynx cable. This way it is possible to opt-in on the check. Note that `SER_HS_SW` does not give any additional checks after opening the serial port. In other words, removing the ComLynx cable later will not result in any errors. Also, you can simply ignore the error and continue as if no error occurred.
+
+In this code fragment you can see how to keep checking for a connected ComLynx cable before continuing.
+```C
+while (ser_open(&params) == SER_ERR_NO_DEVICE)
+{
+  if (!tgi_busy())
+  {
+    tgi_clear();
+    tgi_setcolor(COLOR_WHITE);
+    tgi_outtextxy(10, 10, "No serial port!");
+    tgi_updatedisplay();
+  }
+}
+```
+
+## Closing serial port
+After using the connection it is best to call `ser_close()` to properly close the serial port. The serial implementation of the Lynx will reset the serial errors and serial status as well as stopping the serial timer (timer 4). The call always returns error code `SER_ERR_OK` as nothing can go wrong here.
+
+```C
+if (transmit_done)
+{
+  ser_close();
+}
+```
+
+# Sending data over ComLynx
+
+# Receiving data over ComLynx
