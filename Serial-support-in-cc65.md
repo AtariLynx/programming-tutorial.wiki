@@ -16,7 +16,7 @@ Before you can start sending or receiving bytes across the ComLynx serial port, 
 The Lynx has a number of fixed or required elements. For example, the datagram is always 11 bits, consisting of the start bit, 8 bits of data, a parity bit and a stop bit. This cannot be changed. The only choice is what the state of the parity bit is, based on the parity calculation of Odd and Even, or the static value of Mark and Space. 
 
 The cc65 serial library offers a structure `ser_params` that contains these values in a single memory unit
-```
+```C
 struct ser_params {
     unsigned char       baudrate;       /* Baudrate */
     unsigned char       databits;       /* Number of data bits */
@@ -31,7 +31,7 @@ Each serial library for a particular device implements the relevant and possible
 300, 600, 1200, 1800, 2400, 4800, 9600, 31250 and 62500. Out of these the rates of `9600` and `62500` are the most common.
 
 
-```
+```C
 struct ser_params params = {
   SER_BAUD_9600,
   SER_BITS_8, // Only 8 bits are supported
