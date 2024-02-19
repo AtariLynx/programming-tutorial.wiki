@@ -40,3 +40,15 @@ struct ser_params params = {
   SER_HS_SW // No handshake support
 };
 ```
+
+The serial port is opened by calling `ser_open` while passing in the struct for the details of the connection. The call returns an error code indicating whether the call succeeded or not. On a successful call the result will be `SER_ERR_OK`. All other return values represent a particular error condition.  
+
+The serial implementation for the Lynx will only return four potential error codes. 
+* **SER_ERR_NO_DEVICE**: Device not found
+* **SER_ERR_BAUD_UNAVAIL**: Baud rate not available
+* **SER_ERR_NO_DATA**: Nothing to read
+* **SER_ERR_OVERFLOW**: No room in send buffer
+
+The first two are relevant during opening as these mean that the opening of the serial port failed. 
+Typically, you would use `SER_HS_NONE` to skip any handshake signals (CTS, DTR, CTR or DTS) as the Lynx does not support these. If you want to verify that the ComLynx cable is inserted, you can use the `SER_HS_SW` software handshake to check for the presence of a ComLynx cable. This way it is possible to opt-in on the check. Note that `SER_HS_SW` does not give any additional checks after opening the serial port. In other words, removing the ComLynx cable later on will not result in any errors.
+
