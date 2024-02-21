@@ -78,6 +78,32 @@ if (transmit_done)
 }
 ```
 
-# Sending data over ComLynx
+# Sending and receiving data over ComLynx
+Once the serial port has been opened you can start sending and receiving data over it. A circular buffer of 256 bytes is used for sending and receiving. You can send and receive individual bytes over the port by using the two functions `ser_get` and `ser_put`. The prototypes of these functions reside in `serial.h` which you should include in your code. 
 
+```C
+unsigned char __fastcall__ ser_get (char* b);
+unsigned char __fastcall__ ser_put (char b);
+```
+
+Both return a char value to indicate whether the call was successful or not. It uses the same values as mentioned before. Getting bytes when there is nothing (more) to receive will give `SER_ERR_NO_DATA`. Similarly, `SER_ERR_OVERFLOW` indicates that bytes were added faster than could be sent, so the circular buffer overflowed.
+
+
+In this fragment a buffer of 256 bytes is transmitted over ComLynx. It is the same size as the buffer of the serial library, so it should not overwrite in a single iteration. 
+```C
+unsigned char buffer[256];
+unsigned char byte;
+unsigned char index = 0;
+
+do {
+  byte = buffer[index];
+  status = ser_put(byte);
+  if (status == SER_ERR_OVERFLOW)
+  {
+    // Oops, we were too fast
+    while(1);
+  }
+} while (++index != 255);
+```
+If there is more data to send, you can load more data in the `buffer` array after a single iteration and repeat this. For low baud rate a small wait period might be necesary to prevent overflowing. 
 # Receiving data over ComLynx
