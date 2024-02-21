@@ -88,8 +88,23 @@ unsigned char __fastcall__ ser_put (char b);
 
 Both return a char value to indicate whether the call was successful or not. It uses the same values as mentioned before. Getting bytes when there is nothing (more) to receive will give `SER_ERR_NO_DATA`. Similarly, `SER_ERR_OVERFLOW` indicates that bytes were added faster than could be sent, so the circular buffer overflowed.
 
+The following code 
+```C
+while (true)
+{
+  result = ser_get(&message[index]);
+  if (result != SER_ERR_NO_DATA)
+  {
+    ++index;
+    if (index == 16) index = 0;
 
-In this fragment a buffer of 256 bytes is transmitted over ComLynx. It is the same size as the buffer of the serial library, so it should not overwrite in a single iteration. 
+    // Display new contents of message
+    show_message();
+  }
+};
+```
+
+In the next code sample a buffer of 256 bytes is transmitted over ComLynx. It is the same size as the buffer of the serial library, so it should not overwrite in a single iteration. 
 ```C
 unsigned char buffer[256];
 unsigned char byte;
@@ -101,10 +116,12 @@ do {
   if (status == SER_ERR_OVERFLOW)
   {
     // Oops, we were too fast
-    while(1);
+    break;
   }
 } while (++index != 255);
 
+ser_close();
 ```
-If there is more data to send, you can load more data in the `buffer` array after a single iteration and repeat this. For low baud rate a small wait period might be necesary to prevent overflowing. 
+If there is more data to send, you can load more data in the `buffer` array after a single iteration and repeat. For low baud rate a small wait period might be necessary to prevent overflowing. 
+
 # Receiving data over ComLynx
