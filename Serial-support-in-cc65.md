@@ -104,6 +104,7 @@ do {
     while(1);
   }
 } while (++index != 255);
+
 ```
 If there is more data to send, you can load more data in the `buffer` array after a single iteration and repeat this. For low baud rate a small wait period might be necesary to prevent overflowing. 
 # Receiving data over ComLynx
