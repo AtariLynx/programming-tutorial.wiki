@@ -56,14 +56,26 @@ Typically, you would use `SER_HS_NONE` to skip any handshake signals (CTS, DTR, 
 
 In this code fragment you can see how to keep checking for a connected ComLynx cable before continuing.
 ```C
-while (ser_open(&params) == SER_ERR_NO_DEVICE)
+
+void open_comlynx()
 {
-  if (!tgi_busy())
+  struct ser_params params = {
+    SER_BAUD_300,
+    SER_BITS_8, // Only 8 bits are supported
+    SER_STOP_1, // Must be 1 stop bit
+    SER_PAR_EVEN, // SER_PAR_NONE is not allowed
+    SER_HS_SW // No handshake support
+  };
+
+  while (ser_open(&params) == SER_ERR_NO_DEVICE)
   {
-    tgi_clear();
-    tgi_setcolor(COLOR_WHITE);
-    tgi_outtextxy(10, 10, "No serial port!");
-    tgi_updatedisplay();
+    if (!tgi_busy())
+    {
+      tgi_clear();
+      tgi_setcolor(COLOR_WHITE);
+      tgi_outtextxy(10, 10, "No serial port!");
+      tgi_updatedisplay();
+    }
   }
 }
 ```
@@ -88,8 +100,13 @@ unsigned char __fastcall__ ser_put (char b);
 
 Both return a char value to indicate whether the call was successful or not. It uses the same values as mentioned before. Getting bytes when there is nothing (more) to receive will give `SER_ERR_NO_DATA`. Similarly, `SER_ERR_OVERFLOW` indicates that bytes were added faster than could be sent, so the circular buffer overflowed.
 
-The following code 
+The following code demonstrates how to keep receiving bytes in a message after having opened the serial port.
+
 ```C
+char message[16];
+
+open_comlynx();
+
 while (true)
 {
   result = ser_get(&message[index]);
@@ -102,13 +119,21 @@ while (true)
     show_message();
   }
 };
+
+ser_close();
 ```
+
+The `ser_get` method accepts the address where the received byte will be stored. As there might be no data available, you need to check the result of the operation for a `SER_ERR_NO_DATA` or `SER_ERR_OK` return value. THe first indicates there was no data, whereas the second implies a byte has been stored in the address passed in.
+
+Typically, one would only use a loop like this if receiving data is intended and expected. An example is receiving data of a custom level in a puzzle-based game after selecting it from a game menu. At the start the port can be opened and closed directly after the operation has completed. This is more efficient than opening the serial port at startup. When the serial port is opened, timer 4 and its corresponding receive interrupt is enabled. This might waste unnecessary cycles if there is not going to be any data sent over the cable or at unexpected moments. It is best to keep an opened serial port for as short as possible, unless there is a compelling reason to do so.
 
 In the next code sample a buffer of 256 bytes is transmitted over ComLynx. It is the same size as the buffer of the serial library, so it should not overwrite in a single iteration. 
 ```C
 unsigned char buffer[256];
 unsigned char byte;
 unsigned char index = 0;
+
+open_comlynx();
 
 do {
   byte = buffer[index];
@@ -122,6 +147,5 @@ do {
 
 ser_close();
 ```
-If there is more data to send, you can load more data in the `buffer` array after a single iteration and repeat. For low baud rate a small wait period might be necessary to prevent overflowing. 
 
-# Receiving data over ComLynx
+If there is more data to send, you can load more data in the `buffer` array after a single iteration and repeat. For low baud rate a small wait period might be necessary to prevent overflowing.
