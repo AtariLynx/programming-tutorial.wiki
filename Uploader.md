@@ -15,6 +15,33 @@ If the magic bytes have been received, the uploader handler passes execution to 
 
 After the successful upload of the code it is executed. The code should do its own initialization preferably or rely on the already initialized hardware.
 
+It is important to note that the cc65 code for the upload logic is not included in your program by default. You will need to add this manually and also load the appropriate segment manually before the interrupt logic is needed. In other words, you should load the file segment with the logic before the upload routine is started. Fortunately, the cc65 has a special configuration file `lynx-uploader.cfg` for the uploader available, as well as a symbol `__UPLOADER__` and a compiled module `UPLOAD` with corresponding segments `UPCODE` and `UPDATA`.
+In the `lynx-uploader.cfg` you can find the extra symbols referring to upload:
+```
+SYMBOLS {
+    # Other symbols omitted for brevity
+    __BOOTLDR__:          type = import;
+    __UPLOADER__:         type = import;
+    __UPLOADERSIZE__:     type = export, value = $61;
+    __HEADERSIZE__:       type = export, value = 64;
+}
+```
+The `__UPLOADER__` symbol needs to be imported to give the linker access to the uploader part in `lynx.lib` that was added by the `uploader.o` object file. The uploader code has a well known size of $60 = 96 bytes. Together with the single byte of data needed it comes to a total of 97 bytes, which is reserved right as the `UPLOAD` memory block after the available game RAM in `MAIN` and before the video RAM at `$C038`.
+
+```
+MEMORY {
+    ZP:     file = "", define = yes, start = $0000, size = $0100;
+    HEADER: file = %O,               start = $0000, size = __HEADERSIZE__;
+    BOOT:   file = %O,               start = $0200, size = __STARTOFDIRECTORY__;
+    DIR:    file = %O,               start = $0000, size = 16;
+    MAIN:   file = %O, define = yes, start = $0200, size = $C038 - __UPLOADERSIZE__ - $200 - __STACKSIZE__;
+    UPLOAD: file = %O, define = yes, start = $C038 - __UPLOADERSIZE__, size = $0061;
+}
+```
+
+You need to specify a file segment in your directory and program binary output that holds the segments. 
+Before the upload is started, you can load the file just in time to have the ISR routine in place at the right moment. If memory is of no concern, you can load the routine during startup at the cost of 96+1 bytes of RAM. Alternatively, you can load it just in time, right before the upload functionality is enabled.
+
 # Uploading a program
 The uploading of a program requires you to send specific bytes over the serial connection from your client device (mostly a laptop or desktop computer). The bytes include the magic bytes followed by details of the code and finally the actual code. The actual code is sent byte by byte and is stored as a sequential block in RAM memory.
 
@@ -33,7 +60,7 @@ The serial connection needs to send the bytes from these three sections:
 3. **Transmit**: actual code that needs to be uploaded
 
 ## Start section debug bytes
-The first two bytes are $81 and $50. The first one, $81 is a debug signal byte from the BLL libraries. It comes from a range of $81 to $86 to facilitate debugging, each byte representing a different . The $81 header byte is followed by `P`, `R` or `S` for uploading, reset and creating a screenshot respectively. `P` has a hexadecimal value of $50, so for uploading this is the second byte to second. 
+The first two bytes are $81 and $50. The first one, $81 is a debug signal byte from the BLL libraries. It comes from a range of $81 to $86 to facilitate debugging, each byte representing a different command. The $81 header byte is followed by `P`, `R` or `S` for uploading, reset and creating a screenshot respectively. `P` has a hexadecimal value of $50, so for uploading this is the second byte to send. 
 
 The two bytes signal a start of the upload sequence. The IRQ handler will pass execution to the uploader routine and will never return. 
 
@@ -76,15 +103,34 @@ Taking this example the initial bytes to send for uploading are:
 46 09         ; (length - 10) ^ $FFFF hi-lo
 ...           ; code bytes
 ```
+
 # Adding upload capabilities to your code
 If you want to include the upload capabilities to your code, you need to do several things:
+- Load file segment for uploader code
 - Set timer 4 of Mikey to correct source period and reload for desired baud rate
 - Clear receive buffer before receive procedure
 - Enable receive interrupt in serial control bits to start actual receiving
 
-After setting up the Lynx part you will need to have a program that sends the data over ComLynx from your computer to the Lynx device. A serial device in the computer is required obviously.
+After setting up the Lynx part you will need to have a program that sends the data over ComLynx from your client device to the Lynx.
 
-## Enabling correct baud rate
+## Implement bootstrapping for receive
+The Lynx program needs to go through some steps to enable and bootstrap the upload process. This is typically done from a menu option or static screen in the game or program. It is less common to enable it during gameplay.
+The interrupt
+
+```C
+void initialize()
+{
+    lynx_load((int)&UPLOAD_FILENR);
+
+    // No ser_install needed
+    tgi_install(&tgi_static_stddrv);
+    joy_install(&joy_static_stddrv);
+
+    // Rest of initialization code omitted
+}
+```
+
+### Enabling correct baud rate
 First, pick your desired baud rate for the uploader. You will need to select the right source period and reload values for timer 4.
 Here is a list of calculated reload values and source periods that are common and also used in CC65 serial support for the Lynx.
 |Reload   |Source period   |Clock speed   | Frequency   | Baud rate   |
@@ -100,7 +146,7 @@ Here is a list of calculated reload values and source periods that are common an
 |51   | AUD_8   | 8 µs   | 125 kHz   | 125000/((51+1)·8) = 300 Bps   |
 
 Assuming the highest baud rate of 62500 is chosen, it implies a source period of 1 µs (microsecond) as indicated with `AUD_1` and a reload value of 1 (the lowest possible).
-The next code fragment shows how to set timer 4 on Mikey to the corresponding values. 
+The next code fragment shows how to set timer 4 on Mikey to the corresponding values in cc65. 
 ```C
 // Set baud rate to 62500
 
