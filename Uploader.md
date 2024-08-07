@@ -46,7 +46,7 @@ MEMORY {
 Additionally, you need to specify a file segment in your directory and game binary output that holds these segments. We will discuss this later during the implementation details.
 
 # Uploading a program
-The uploading of a program requires you to send specific bytes over the serial connection from your client device (mostly a laptop or desktop computer). The bytes include the magic bytes followed by details of the code and finally the actual code. The actual code is sent byte by byte and is stored as a sequential block in RAM memory.
+The uploader logic and ISR requires you to send specific bytes over the serial connection from your client device (mostly a laptop or desktop computer) to upload the code for a program or game. These bytes include two magic bytes followed by a header with details of the code and finally the actual code. The code is sent byte by byte and is stored as a sequential block in RAM memory, starting at a memory location as specified in the header bytes. The load location is also the start address for execution after loading all bytes.
 
 The documentation for BLL describes the sequence bytes for the uploader implementation:
 ```
@@ -72,9 +72,9 @@ As soon as the IRQ handler passes control to the uploader routine, it starts acc
 
 The four required bytes in the init sequence are:
 - **Load address** (in RAM)  
-This is the first address in RAM memory where the code will be stored after being received over the serial connection. The load address is also the address where execution starts after all code is received and stored. It is sent in Low-High byte order
+This is the first address in RAM memory where the code will be stored after being received over the serial connection. The load address is also the address where execution starts after all code is received and stored. It is sent in high-low byte order for BLL and cc65 (even though the BLL documentation says otherwise).
 - **Length of code** (in bytes)  
-The length of the code is sent as a 16-bit number that is XOR'ed with `$FFFF` in Low-High byte order. The main reason for this is efficiency in the routine for the loop over the low and high byte of the length in the uploader routine.
+The length of the code is sent as a 16-bit number that is XOR'ed with `$FFFF` in high-low byte order. The main reason for this is efficiency in the routine for the loop over the low and high byte of the length in the uploader routine.
 
 ## Transmit section
 The code will be transmitted after the init sequence. The routine receives as many bytes as where indicated in the init bytes. The received bytes need to be sent in order from lowest memory at the load address start in a contiguous block. The total number of bytes in the block must match the length from init. 
@@ -87,13 +87,13 @@ After all bytes have been received, execution is passed to the loaded code, by m
 An uploadable file must be directly executable from its start and load address. This might be $0200, or any other chosen starting memory address in RAM, typically as low as possible, but after the zeropage and page 1 for the stack. Object files (`.o` or `.com` files) created by BLL and newcc65 are suitable. cc65 generated `.o` files not so much. 
 
 Let's put together all data that needs to be uploaded. The prolog bytes in the start sequence are easy, since they are fixed.
-The `init` sequence data is typically determined from the file header that precedes a BLL .o file.
+The `init` sequence data is typically determined from the file header that precedes a BLL `.o` file.
 
-Here is an example of the first 10 bytes of some header of a BLL .o file:
+Here is an example of the first 10 bytes of some header of a BLL `.o` file:
 ```
 80 08 02 00 BA 00 42 53 39 33              ......BS93
 ```
-The first bytes `80 08` are the header marker bytes. The next two bytes `02 00` indicate the start (and load) address of the code $0200, in High-Low order. The following bytes `BA 00` are the length of the code fragment $BA00 = 47616 decimal _including the header of 10 bytes total_.
+The first bytes `80 08` are the header marker bytes. The next two bytes `02 00` indicate the start (and load) address of the code $0200, in high-low order. The following bytes `BA 00` are the length of the code fragment (again in high-low order): $BA00 = 47616 decimal _including the header of 10 bytes total_.
 So, the actual length of the code is 47616 - 10 = 47606 = $B9F6. 
 
 The XOR'ed actual length is $B9F6 ^ $FFFF = $4609
@@ -108,18 +108,19 @@ Taking this example the initial bytes to send for uploading are:
 ```
 
 # Adding upload capabilities to your code
-If you want to include the upload capabilities to your code, you need to do several things:
-- Load file segment for uploader code
-- Set timer 4 of Mikey to correct source period and reload for desired baud rate
-- Clear receive buffer before receive procedure
+If you want to include the upload capabilities to your code, you need to do several things during development:
+- Add a file segment for uploader code in your file directory on the cartridge image
+- Load uploader segment before receiving logic is triggered
+- Change configuration for your game code to cater for uploader
+- Implement logic to set timer 4 of Mikey to correct source period and reload for your desired baud rate
+- Clear receive buffer before receive procedure starts
 - Enable receive interrupt in serial control bits to start actual receiving
 
-After setting up the Lynx part you will need to have a program that sends the data over ComLynx from your client device to the Lynx.
+At runtime the Lynx program needs to go through related steps to enable and bootstrap the upload process. This is typically done from a menu option or static screen in the game or program. It is less common to enable it during gameplay.
+After activating the uploader in the Lynx you will need to have a program that sends the data over ComLynx from your client device to the Lynx. The uploader logic will take care of the rest.
 
-## Implement bootstrapping for receive
-The Lynx program needs to go through some steps to enable and bootstrap the upload process. This is typically done from a menu option or static screen in the game or program. It is less common to enable it during gameplay.
-The interrupt
-
+## Adding file segment for uploader
+The uploader logic will be loaded whenever needed by making a call to `lynx_load` with the file number inside your directory. Adding the file segment is similar to any other code and data segment in your cartridge layout.
 Inside your `directory.asm` file include the symbols required for upload:
 ```
 .export _UPLOAD_FILENR : absolute
@@ -127,7 +128,7 @@ Inside your `directory.asm` file include the symbols required for upload:
 .import __UPCODE_LOAD__
 .import __UPDATA_SIZE__
 ```
-These are the export of the file number, so you can reference it later during `lynx_load`. The imports of the `UPCODE` size and load address as well as the `UPDATA` size is required to build a correct directory entry later:
+These are the export of the file number as created during the directory layout construction, so you can reference it later during `lynx_load`. The imports of the `UPCODE` size and load address as well as the `UPDATA` size is required to build a correct directory entry later:
 ```
 ; Uploader segment
 _UPLOAD_FILENR=_MAIN_FILENR+1
@@ -151,7 +152,7 @@ void initialize()
 The serial driver of cc65 does not need to be included if you only want to use the upload functionality. The ISR of `uploader.s` contain all logic and the other C code uses only the definitions of Mikey for serial control manipulation.
 
 ## Changing configuration
-The cc65 has a separate configuration `lynx-uploader.cfg` that is ready to use. You can use it in simple scenarios where you have a standard game with only upload functionality added.
+The cc65 has a separate configuration `lynx-uploader.cfg` that is ready to apply. You can use it in simple scenarios where you have a standard game with a single main game segment and only upload functionality added.
 
 Your `Makefile` should specify the use of the uploader configuration file instead of the implied `lynx.cfg` by adding an extra argument `-C` to the linker `cl65`.
 ```
@@ -160,7 +161,7 @@ $(target) : $(objects)
 	$(CP) $@ $(BUILD)-$@
 ```
 
-The `lynx-uploader.cfg` configuration reserves the uploader segment in RAM memory after `MAIN` and video memory. If you choose to load the uploader segment just-in-time you could alter this to overlap with a `MAIN` memory segment to contiguously connects to video memory. This will work if the loading of the uploader ISR logic will not overwrite an actively used part of `MAIN` memory. It is risky, but will save 97 bytes in cases where as much memory as possible is required for `MAIN`.
+The `lynx-uploader.cfg` configuration reserves the uploader segment in RAM memory after `MAIN` and video memory. If you choose to load the uploader segment just-in-time you could alter this to overlap with a `MAIN` memory segment to contiguously connects to video memory. This will work if the loading of the uploader ISR logic will not overwrite an actively used part of `MAIN` memory. It is risky, but will save 97 bytes in cases where saving this memory is required for `MAIN`.
 
 ## Enabling serial communication
 
