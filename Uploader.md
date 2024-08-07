@@ -61,20 +61,72 @@ The `init` sequence data is typically determined from the file header that prece
 
 Here is an example of the first 10 bytes of some header of a BLL .o file:
 ```
-80 08 02 00 14 0C 42 53 39 33              ......BS93
+80 08 02 00 BA 00 42 53 39 33              ......BS93
 ```
-The first bytes `80 08` are the header marker bytes. The next two bytes `02 00` indicate the start (and load) address of the code $0200, in High-Low order. The following bytes `14 0C` are the length of the code fragment $140C = 5132 decimal _including the header of 10 bytes total_.
-So, the actual length of the code is 5132 - 10 = 5121 = $1402. 
+The first bytes `80 08` are the header marker bytes. The next two bytes `02 00` indicate the start (and load) address of the code $0200, in High-Low order. The following bytes `BA 00` are the length of the code fragment $BA00 = 47616 decimal _including the header of 10 bytes total_.
+So, the actual length of the code is 47616 - 10 = 47606 = $B9F6. 
 
-The XOR'ed actual length is $1402 ^ $FFFF = $EBFD
+The XOR'ed actual length is $B9F6 ^ $FFFF = $4609
 
 Taking this example the initial bytes to send for uploading are:
 
 ```
 81 50         ; start sequence
-00 02         ; load address hi-lo
-FD EB         ; (length - 10) ^ $FFFF hi-lo
+02 00         ; load address hi-lo
+46 09         ; (length - 10) ^ $FFFF hi-lo
 ...           ; code bytes
 ```
 # Adding upload capabilities to your code
-If you want to include the upload capabilities to your code, you need to do several things
+If you want to include the upload capabilities to your code, you need to do several things:
+- Set timer 4 of Mikey to correct source period and reload for desired baud rate
+- Clear receive buffer before receive procedure
+- Enable receive interrupt in serial control bits to start actual receiving
+
+After setting up the Lynx part you will need to have a program that sends the data over ComLynx from your computer to the Lynx device. A serial device in the computer is required obviously.
+
+## Enabling correct baud rate
+First, pick your desired baud rate for the uploader. You will need to select the right source period and reload values for timer 4.
+Here is a list of calculated reload values and source periods that are common and also used in CC65 serial support for the Lynx.
+|Reload   |Source period   |Clock speed   | Frequency   | Baud rate   |
+|---|---|---|---|---|
+|1   | AUD_1   | 1 µs   | 1 MHz   | 1000000/((1+1)·8) = 62500 Bps   |
+|3   | AUD_1   | 1 µs   | 1 MHz   | 1000000/((3+1)·8) = 31250 Bps   |
+|12   | AUD_1   | 1 µs   | 1 MHz   | 1000000/((12+1)·8) = 9615 Bps   |
+|25   | AUD_1   | 1 µs   | 1 MHz   | 1000000/((25+1)·8) = 4807 Bps   |
+|51   | AUD_1   | 1 µs   | 1 MHz   | 1000000/((51+1)·8) = 4807 Bps   |
+|68   | AUD_1   | 1 µs   | 1 MHz   | 1000000/((68+1)·8) = 1811 Bps   |
+|103   | AUD_1   | 1 µs   | 1 MHz   | 1000000/((103+1)·8) = 1201 Bps   |
+|207   | AUD_1   | 1 µs   | 1 MHz   | 1000000/((207+1)·8) = 600 Bps   |
+|51   | AUD_8   | 8 µs   | 125 kHz   | 125000/((51+1)·8) = 300 Bps   |
+
+Assuming the highest baud rate of 62500 is chosen, it implies a source period of 1 µs (microsecond) as indicated with `AUD_1` and a reload value of 1 (the lowest possible).
+The next code fragment shows how to set timer 4 on Mikey to the corresponding values. 
+```C
+// Set baud rate to 62500
+
+// Turn on serial timer to 1 MHz (1 microsecond source period)
+MIKEY.timer4.controla = ENABLE_RELOAD | ENABLE_COUNT | AUD_1; // %0001 1000
+// Reload is after 1 + 1 = 2 periods, with clock speed of 1 MHz => rate = 1M / (2*8) = 62500
+MIKEY.timer4.backup = 1;
+MIKEY.serctl = PAREN | TXOPEN | PAREVEN | RESETERR; // %0001 1101
+```
+
+### Empty read buffer
+The read buffer or receive register might be filled by previous uploads or by connecting the ComLynx cable. To make sure that the buffer and register are empty before we start reading the new incoming uploaded code, some dummy reads of `SERDAT` are appropriate.
+
+```C
+unsigned char data; // At start of routine
+
+// Clear receive buffer
+while ((MIKEY.serctl & RXRDY) != 0)
+{
+    data = MIKEY.serdat; // Dummy read from receive buffer
+}
+```
+
+### Start receiving 
+Finally, the interrupt for receive needs to be enabled. The write interrupt should not be set, as it would potentially interfere with the receival of data, and we do not have any need to write out data over ComLynx in this period anyway.
+
+```C
+MIKEY.serctl = RXINTEN | PAREN | RESETERR | TXOPEN | PAREVEN; // %0101 1101
+```
