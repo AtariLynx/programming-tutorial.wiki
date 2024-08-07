@@ -13,7 +13,7 @@ Whenever an IRQ is triggered, the code execution will jump to the Interrupt Serv
 
 If the magic bytes have been received, the uploader handler passes execution to a different routine that will load and store the actual code of the program that is uploaded. Once this routine is entered, there is no going back. The original code is overwritten and the state of the processor is changed, so a normal return is not possible. During receiving, interrupts are disabled, as everything is focused on loading, storing and finally executing the new code.
 
-After the successful upload of the code it is executed. The code should do its own initialization preferably or rely on the already initialized hardware.
+After the successful upload of the code it is executed by jumping to the start address. The code should do its own initialization preferably or rely on the already initialized hardware.
 
 ## cc65 upload specifics
 The cc65 Lynx library has the uploader functionality defined in `uploader.s`. It has the logic and ISR previously discussed compiled into the object file `uploader.o` and included in lynx.lib. The compilation of the assembly file exports a symbol `__UPLOADER__` with an absolute value of `1` to allow it to be included when required.
