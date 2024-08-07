@@ -30,19 +30,6 @@ The following baud rates in cc65 are all recognized rates across the various har
 Each serial library for a particular device implements the relevant and possible baud rates for it. Out of the available baud rates, the Lynx supports these:
 300, 600, 1200, 1800, 2400, 4800, 9600, 31250 and 62500. Out of these the rates of `9600` and `62500` are the most common.
 
-Here is a list of all calculated reload values and source periods
-|Reload   |Source period   |Clock speed   | Frequency   | Baud rate   |
-|---|---|---|---|---|
-|1   | AUD_1   | 1 µs   | 1 MHz   | 1000000/((1+1)·8) = 62500 Bps   |
-|3   | AUD_1   | 1 µs   | 1 MHz   | 1000000/((3+1)·8) = 31250 Bps   |
-|12   | AUD_1   | 1 µs   | 1 MHz   | 1000000/((12+1)·8) = 9615 Bps   |
-|25   | AUD_1   | 1 µs   | 1 MHz   | 1000000/((25+1)·8) = 4807 Bps   |
-|51   | AUD_1   | 1 µs   | 1 MHz   | 1000000/((51+1)·8) = 4807 Bps   |
-|68   | AUD_1   | 1 µs   | 1 MHz   | 1000000/((68+1)·8) = 1811 Bps   |
-|103   | AUD_1   | 1 µs   | 1 MHz   | 1000000/((103+1)·8) = 1201 Bps   |
-|207   | AUD_1   | 1 µs   | 1 MHz   | 1000000/((207+1)·8) = 600 Bps   |
-|51   | AUD_8   | 8 µs   | 125 kHz   | 125000/((51+1)·8) = 300 Bps   |
-
 ```C
 struct ser_params params = {
   SER_BAUD_9600,
