@@ -16,9 +16,9 @@ If the magic bytes have been received, the uploader handler passes execution to 
 After the successful upload of the code it is executed. The code should do its own initialization preferably or rely on the already initialized hardware.
 
 ## cc65 upload specifics
-The cc65 Lynx library has the uploader functionality defined in `uploader.s`. It has the logic and ISR previous discussed compiled into the object file `uploader.o` and included in lynx.lib. The compilation of the assembly file exports a symbol `__UPLOADER__` with an absolute value of `1` to allow it to be included when required.
+The cc65 Lynx library has the uploader functionality defined in `uploader.s`. It has the logic and ISR previously discussed compiled into the object file `uploader.o` and included in lynx.lib. The compilation of the assembly file exports a symbol `__UPLOADER__` with an absolute value of `1` to allow it to be included when required.
 
-It is important to note that this implies the upload logic is not included in your program by default. You will need to add this manually and also load the appropriate segment manually before the interrupt logic is needed. In other words, you should load the file segment with the ISR and upload logic before the upload routine is started. If memory is of no concern, you can load the routine during startup at the cost of 96+1 bytes of RAM. Alternatively, you can load it just in time, right before the upload functionality is enabled.
+It is important to note that this implies the upload logic is not included in your program by default. You will need to add this manually and also load the appropriate segment manually before the interrupt logic is needed. In other words, you should load the file segment with the ISR and upload logic before the upload routine is started. If memory is of no concern, you can load the routine during startup at the cost of some pre-allocated RAM segment. Alternatively, you can load it just in time, right before the upload functionality is enabled.
 
 Fortunately, the cc65 has a special configuration file `lynx-uploader.cfg` for the uploader available, referring to the symbol `__UPLOADER__`. It defines a module `UPLOAD` with corresponding segments `UPCODE` and `UPDATA`.
 In the `lynx-uploader.cfg` you can find the extra symbols referring to upload:
@@ -43,7 +43,7 @@ MEMORY {
     UPLOAD: file = %O, define = yes, start = $C038 - __UPLOADERSIZE__, size = $0061;
 }
 ```
-Additionally, you need to specify a file segment in your directory and program binary output that holds these segments. 
+Additionally, you need to specify a file segment in your directory and game binary output that holds these segments. We will discuss this later during the implementation details.
 
 # Uploading a program
 The uploading of a program requires you to send specific bytes over the serial connection from your client device (mostly a laptop or desktop computer). The bytes include the magic bytes followed by details of the code and finally the actual code. The actual code is sent byte by byte and is stored as a sequential block in RAM memory.
@@ -150,11 +150,20 @@ void initialize()
 ```
 The serial driver of cc65 does not need to be included if you only want to use the upload functionality. The ISR of `uploader.s` contain all logic and the other C code uses only the definitions of Mikey for serial control manipulation.
 
-### Changing configuration
+## Changing configuration
 The cc65 has a separate configuration `lynx-uploader.cfg` that is ready to use. You can use it in simple scenarios where you have a standard game with only upload functionality added.
 
+Your `Makefile` should specify the use of the uploader configuration file instead of the implied `lynx.cfg` by adding an extra argument `-C` to the linker `cl65`.
+```
+$(target) : $(objects)
+	$(CL) -t $(SYS) -o $@ -v -C lynx-uploader.cfg -m uploader.map $(objects) lynx.lib
+	$(CP) $@ $(BUILD)-$@
+```
 
-### Enabling correct baud rate
+The `lynx-uploader.cfg` configuration reserves the uploader segment in RAM memory after `MAIN` and video memory. If you choose to load the uploader segment just-in-time you could alter this to overlap with a `MAIN` memory segment to contiguously connects to video memory. This will work if the loading of the uploader ISR logic will not overwrite an actively used part of `MAIN` memory. It is risky, but will save 97 bytes in cases where as much memory as possible is required for `MAIN`.
+
+## Enabling serial communication
+
 First, pick your desired baud rate for the uploader. You will need to select the right source period and reload values for timer 4.
 Here is a list of calculated reload values and source periods that are common and also used in CC65 serial support for the Lynx.
 |Reload   |Source period   |Clock speed   | Frequency   | Baud rate   |
@@ -181,7 +190,6 @@ MIKEY.timer4.backup = 1;
 MIKEY.serctl = PAREN | TXOPEN | PAREVEN | RESETERR; // %0001 1101
 ```
 
-### Empty read buffer
 The read buffer or receive register might be filled by previous uploads or by connecting the ComLynx cable. To make sure that the buffer and register are empty before we start reading the new incoming uploaded code, some dummy reads of `SERDAT` are appropriate.
 
 ```C
@@ -194,7 +202,6 @@ while ((MIKEY.serctl & RXRDY) != 0)
 }
 ```
 
-### Start receiving 
 Finally, the interrupt for receive needs to be enabled. The write interrupt should not be set, as it would potentially interfere with the receival of data, and we do not have any need to write out data over ComLynx in this period anyway.
 
 ```C
