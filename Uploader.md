@@ -208,3 +208,6 @@ Finally, the interrupt for receive needs to be enabled. The write interrupt shou
 ```C
 MIKEY.serctl = RXINTEN | PAREN | RESETERR | TXOPEN | PAREVEN; // %0101 1101
 ```
+You can continue normal code execution after this, because the start of the upload is interrupt driven. Once the serial connection receives bytes the ISR will jump into the receiver logic and normal code execution is no longer performed.
+
+The uploader has a visual indication of green bars during upload. It allows the user to see that there is code actively being uploaded. After upload has completed, the new game or program is started automatically. A reset of your Lynx is required to start the original game with the uploader, unless the uploaded game also has this functionality.
