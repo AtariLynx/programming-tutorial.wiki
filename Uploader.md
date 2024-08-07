@@ -15,7 +15,12 @@ If the magic bytes have been received, the uploader handler passes execution to 
 
 After the successful upload of the code it is executed. The code should do its own initialization preferably or rely on the already initialized hardware.
 
-It is important to note that the cc65 code for the upload logic is not included in your program by default. You will need to add this manually and also load the appropriate segment manually before the interrupt logic is needed. In other words, you should load the file segment with the logic before the upload routine is started. Fortunately, the cc65 has a special configuration file `lynx-uploader.cfg` for the uploader available, as well as a symbol `__UPLOADER__` and a compiled module `UPLOAD` with corresponding segments `UPCODE` and `UPDATA`.
+## cc65 upload specifics
+The cc65 Lynx library has the uploader functionality defined in `uploader.s`. It has the logic and ISR previous discussed compiled into the object file `uploader.o` and included in lynx.lib. The compilation of the assembly file exports a symbol `__UPLOADER__` with an absolute value of `1` to allow it to be included when required.
+
+It is important to note that this implies the upload logic is not included in your program by default. You will need to add this manually and also load the appropriate segment manually before the interrupt logic is needed. In other words, you should load the file segment with the ISR and upload logic before the upload routine is started. If memory is of no concern, you can load the routine during startup at the cost of 96+1 bytes of RAM. Alternatively, you can load it just in time, right before the upload functionality is enabled.
+
+Fortunately, the cc65 has a special configuration file `lynx-uploader.cfg` for the uploader available, referring to the symbol `__UPLOADER__`. It defines a module `UPLOAD` with corresponding segments `UPCODE` and `UPDATA`.
 In the `lynx-uploader.cfg` you can find the extra symbols referring to upload:
 ```
 SYMBOLS {
@@ -26,7 +31,7 @@ SYMBOLS {
     __HEADERSIZE__:       type = export, value = 64;
 }
 ```
-The `__UPLOADER__` symbol needs to be imported to give the linker access to the uploader part in `lynx.lib` that was added by the `uploader.o` object file. The uploader code has a well known size of $60 = 96 bytes. Together with the single byte of data needed it comes to a total of 97 bytes, which is reserved right as the `UPLOAD` memory block after the available game RAM in `MAIN` and before the video RAM at `$C038`.
+The `__UPLOADER__` symbol needs to be imported to give the linker access to the uploader part in `lynx.lib` that was added by the `uploader.o` object file. The uploader code has a well known size of $60 = 96 bytes. Together with the single byte of data needed it comes to a total of 97 (`$61`) bytes, which is reserved right as the `UPLOAD` memory block after the available game RAM in `MAIN` and before the video RAM at `$C038`:
 
 ```
 MEMORY {
@@ -38,9 +43,7 @@ MEMORY {
     UPLOAD: file = %O, define = yes, start = $C038 - __UPLOADERSIZE__, size = $0061;
 }
 ```
-
-You need to specify a file segment in your directory and program binary output that holds the segments. 
-Before the upload is started, you can load the file just in time to have the ISR routine in place at the right moment. If memory is of no concern, you can load the routine during startup at the cost of 96+1 bytes of RAM. Alternatively, you can load it just in time, right before the upload functionality is enabled.
+Additionally, you need to specify a file segment in your directory and program binary output that holds these segments. 
 
 # Uploading a program
 The uploading of a program requires you to send specific bytes over the serial connection from your client device (mostly a laptop or desktop computer). The bytes include the magic bytes followed by details of the code and finally the actual code. The actual code is sent byte by byte and is stored as a sequential block in RAM memory.
@@ -117,7 +120,23 @@ After setting up the Lynx part you will need to have a program that sends the da
 The Lynx program needs to go through some steps to enable and bootstrap the upload process. This is typically done from a menu option or static screen in the game or program. It is less common to enable it during gameplay.
 The interrupt
 
+Inside your `directory.asm` file include the symbols required for upload:
+```
+.export _UPLOAD_FILENR : absolute
+.import __UPCODE_SIZE__
+.import __UPCODE_LOAD__
+.import __UPDATA_SIZE__
+```
+These are the export of the file number, so you can reference it later during `lynx_load`. The imports of the `UPCODE` size and load address as well as the `UPDATA` size is required to build a correct directory entry later:
+```
+; Uploader segment
+_UPLOAD_FILENR=_MAIN_FILENR+1
+entry mainoff, mainlen, uploadoff, uploadblock, uploadlen, __UPCODE_SIZE__ + __UPDATA_SIZE__, __UPCODE_LOAD__
+```
+In the example above, the upload file segment is included right after the main file. You can change it to be anywhere in the file structure by positioning it as such. The resultant file number `_UPLOAD_FILENR` will allow you to load it later when in C code by defining it as an external integer:
 ```C
+extern int UPLOAD_FILENR;
+
 void initialize()
 {
     lynx_load((int)&UPLOAD_FILENR);
@@ -129,6 +148,11 @@ void initialize()
     // Rest of initialization code omitted
 }
 ```
+The serial driver of cc65 does not need to be included if you only want to use the upload functionality. The ISR of `uploader.s` contain all logic and the other C code uses only the definitions of Mikey for serial control manipulation.
+
+### Changing configuration
+The cc65 has a separate configuration `lynx-uploader.cfg` that is ready to use. You can use it in simple scenarios where you have a standard game with only upload functionality added.
+
 
 ### Enabling correct baud rate
 First, pick your desired baud rate for the uploader. You will need to select the right source period and reload values for timer 4.
