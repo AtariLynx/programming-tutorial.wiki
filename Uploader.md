@@ -185,9 +185,9 @@ The next code fragment shows how to set timer 4 on Mikey to the corresponding va
 // Set baud rate to 62500
 
 // Turn on serial timer to 1 MHz (1 microsecond source period)
-MIKEY.timer4.controla = ENABLE_RELOAD | ENABLE_COUNT | AUD_1; // %0001 1000
+MIKEY.timer4.control = ENABLE_RELOAD | ENABLE_COUNT | AUD_1; // %0001 1000
 // Reload is after 1 + 1 = 2 periods, with clock speed of 1 MHz => rate = 1M / (2*8) = 62500
-MIKEY.timer4.backup = 1;
+MIKEY.timer4.reload = 1;
 MIKEY.serctl = PAREN | TXOPEN | PAREVEN | RESETERR; // %0001 1101
 ```
 
