@@ -44,7 +44,18 @@ As you saw before, the hardware addresses for AB and CD are laid out in reverse 
 1. Writing to address `MATHA` starts a multiplication. At that point all bytes must have been written to AB and CD, so MATHA must come last. Because MATHA is the highest address a writing order from MATHD to MATHA is most logical.
 2. Since a write to MATHD clears MATHC, and a write to MATHB clears MATHA, you need to set MATHD before MATHC, and MATHB before MATHA. This avoids overwriting MATHC or MATHA values. You could not really write to MATHA first, as this triggers the start of the operation.
 
-Normal unsigned multiplications take 44 ticks to complete. 
+Normal unsigned multiplications take 44 ticks to complete. You need to wait this time before reading the result from `EFGH` or you will have an intermediate (and often incorrect) result. Suzy offers a `MATHWORKING` flag of value 0x80 in `SPRSYS` that indicates whether a math operation is in progress. When the `MATHWORKING` flag is set, an operation is still underway and you shouldn't read or write to the math registers. 
+You can check whether the math operation is finished with a small piece of code:
+```asm
+notready:
+  bit SPRSYS
+  bmi notready
+```
+or use a function or macro definition in C:
+```C
+#define MATHWAIT asm("notready: bit $fc92"); asm("  bmi notready");
+while (SUZY.sprsys & MATHWORKING != 0) ;
+```
 
 ## Signed multiplications
 
@@ -72,3 +83,7 @@ $$\frac{EFGH}{NP} = ABCD + LM$$
 asdas
 
 The real benefit is that when you have a low (single byte) value for AB or CD you can stop after writing the D or B value.
+
+## Specifics of math operations
+- Cannot access Suzy registers during certain operations (which?). If you do, the `UNSAFE_ACCESS` bit in `SPRSYS` is set to `1`
+- Unsafe access is broken for math. Reset the bit after every math operation
