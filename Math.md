@@ -1,19 +1,28 @@
 # Math capabilities in Suzy
+The Atari Lynx has hardware support for performing multiplications and divisions. It is capable of multiplying two 16-bit numbers for a 32-bit result and can optionally accumulate the result over multiple calculcations. The divisions take a 32-bit number divided by 16-bit to give a 16-bit result with a 16-bit remainder. It can detect and indicate a divide by zero error. The hardware is fast in executing the calculations. Since it is implemented in hardware, it is much faster than doing this in assembler (or C for that matter).
 
-Multiplications and divisions are best understood by using the hexadecimal representation of numbers, as this aligns best with the addresses and registers of Suzy. We will use hexadecimal numbers from here on in.
+All math capabilities are implemented in the Suzy chip. Suzy offers registers via hardware addresses for the two math operations. Some of these are for reading or writing (or both) depending on the type of operation.
+
+There are some specifics and peculiarities we need to look into to understand and use the math operations in Suzy correctly. Everything is discussed as we cover each of the math capabilities.
+
+> Multiplications and divisions for the Lynx are best understood by using the hexadecimal representation of numbers, as this aligns best with the addresses and registers of Suzy. We will use hexadecimal numbers from here on in.
 
 ## Suzy registers 
-The assembler include file `lynx.inc` in the `asminc` folder of cc65 holds the definitions for all math registers and hardware addresses. You can see them in the fragment below, with some editing to highlight the groups of addresses. Note that the address space is not contiguous and has some unused address ranges.
+Suzy has a total of 14 value registers with specific purposes. Additionally, it has a status register `SPRSYS` at `$FC92` for setting math behavior and reading details, such as errors.
+
+The assembler include file `lynx.inc` in the `asminc` folder of cc65 holds the definitions for all math registers and their hardware addresses. You can see them in the fragment below, with some editing to highlight the groups of addresses. Note that the address space is not contiguous and has some unused address ranges.
 ```
 MATHD = $FC52   MATHP = $FC56   MATHH = $FC60    MATHM = $FC6C
 MATHC = $FC53   MATHN = $FC57   MATHG = $FC61    MATHL = $FC6D
 MATHB = $FC54                   MATHF = $FC62    MATHK = $FC6E
 MATHA = $FC55                   MATHE = $FC63    MATHJ = $FC6F
+
+SPRSYS = $FC92
 ```
 
 The addresses form pairs of two or four bytes depending on the mathematical operation you want to perform. The combinations are `ABCD`, `EFGH`, `NP`, `JKLM` as can be seen from the grouping in the address list above. Suzy also uses `AB` and `CD` in case of multiplication. It might seem strange that the order of the individual bytes in a group comes reversed when looking from low to high addresses. We will see how this does make sense.
 
-The behavior of the individual addresses deserves some attention. When writing 2-byte (16-bit) or 4-byte values (32-bit) to the addresses to `B`, `D`, `F`, `H`, `K` or `M`, a `$00` will automatically be written to the nearest byte with a higher address. That will be `A`, `C`, `G`, `E`, `L` and `J` respectively. This is very useful as you will see in a moment.
+The behavior of the individual addresses deserves some attention. You will write 2-byte (16-bit) and 4-byte values (32-bit) to the addresses in a specific order and byte by byte. When writing to the addresses of `B`, `D`, `F`, `H`, `K` or `M`, a `$00` value will automatically be set in the nearest byte with a higher address. That will be `A`, `C`, `G`, `E`, `L` and `J` respectively. This is useful in a couple of situations as you will see later.
 
 ### Unsigned multiplications
 Suzy can perform both signed and unsigned multiplications. We will look at unsigned multiplications first. Suzy uses the registers A and B for the 16-bit multiplicand, C and D for the 16-bit multiplier and E, F, G and H for a 32-bit resultant product. 
