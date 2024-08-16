@@ -16,21 +16,22 @@ Signed multiplications uses the negative notation for number, as indicated by th
 2. Perform an exclusive or (XOR) operation with the maximum value ($FF for 8-bit and $FFFF for 16-bit numbers)
 3. Add a value of 1
 
-As an example, the negative number `-$234` translates to a positive value of `$1234`, which becomes `$1234 ^ $FFFF + $1` = `$EDCB + $1` = `$EDCC` as a signed hexadecimal value.
+As an example, the negative number `-$1234` translates to a positive value of `$1234`, which becomes `$1234 ^ $FFFF + $1` = `$EDCB + $1` = `$EDCC` as a signed hexadecimal value.
 
 ```
 -$1234 * $5678 = $EDCC * $5678 = $F9D9FFA0 (signed) = -$6260060 = -103.153.760d
 -$1234 * -$5678 = $EDCC * $A988 = $ (signed) = -$6260060 = -103.153.760d
 ```
 
-| multiplicand | A | B | multiplier | C | D | product | E | F | G | H |
-|:---|:---|:---|:---|:---|:---|:---|:---|:---|:---|:---|
-|$1234|$12|$34|$5678|$56|$78|$06260060|$06|$26|$00|$60|
+It is important to note it this implies that the order of writing the individual bytes is very important. 
+Multiplications in Suzy are performed by writing the multiplier to registers D and C, then the multiplicand to B and A. The final write of A starts the multiplication. 
 
-|multiplicand<br/>decimal|<br/>hex|multiplier<br/>decimal|<br/>hex|product<br/>hex|<br/>decimal|
-|:---|:---|:---|:---|:---|:---|
-|1 |2 |3 |4 |5 |6 |
 
+| Type | Multiplicand | A | B | Multiplier | C | D | Product | E | F | G | H |
+|:---|:---|:---|:---|:---|:---|:---|:---|:---|:---|:---|:---|
+|unsigned|$1234|$12|$34|$5678|$56|$78|$06260060|$06|$26|$00|$60|
+|signed|-$1234|$ED|$CC|$5678|$56|$78|$F9D9FFA0|$F9|$D9|$FF|$A0|
+|signed|-$1234|$ED|$CC|-$5678|$A9|$88|$06260060|$06|$26|$00|$60|
 
 ## Divisions
 
