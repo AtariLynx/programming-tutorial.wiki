@@ -24,16 +24,22 @@ The addresses form pairs of two or four bytes depending on the mathematical oper
 
 The behavior of the individual addresses deserves some attention. When writing 2-byte (16-bit) or 4-byte values (32-bit) to the addresses to B, D, F, H, K or M, a `$00` will automatically be written to the nearest byte with a higher address. That will be A, C, G, E, L and J respectively. This is very useful as you will see in a moment.
 
+
+
+## Unsigned multiplications
+Suzy can perform both signed and unsigned multiplications. We will look at unsigned multiplications first. Suzy uses the registers A and B for the 16-bit multiplicand, C and D for the 16-bit multiplier and E, F, G and H for a 32-bit resultant product. 
+In mathematical form this means:
+
+$AB \times CD = EFGH$
+
+Positive 16-bit numbers can use values ranging from 0 to 65535 ($0000 to $FFFF) for each of the two factors AB and CD. These registers for the individual bytes A through H are located at the respective hardware addresses of MATHA to MATHH. Remember that these are not sequential in the address space. Refer to the table above to see the corresponding address for each register. 
+
+Some examples of calculations using Suzy's 
 | Type | Multiplicand | A | B | Multiplier | C | D | Product | E | F | G | H |
 |:---|:---|:---|:---|:---|:---|:---|:---|:---|:---|:---|:---|
 |unsigned|$1234|$12|$34|$5678|$56|$78|$06260060|$06|$26|$00|$60|
 |signed|-$1234|$ED|$CC|$5678|$56|$78|$F9D9FFA0|$F9|$D9|$FF|$A0|
 |signed|-$1234|$ED|$CC|-$5678|$A9|$88|$06260060|$06|$26|$00|$60|
-
-## Unsigned multiplications
-Multiplications with positive 16-bit numbers can use values ranging from 0 to 65535 ($0000 to $FFFF) for each of the two factors. Suzy uses the registers A and B for the multiplicand, C and D for the multiplier and E, F, G and H for a 32-bit resultant product. In mathematical form this means:
-
-$AB \times CD = EFGH$
 
 Multiplications in Suzy are performed by writing the multiplier to registers D and C, then the multiplicand to B and A. The final write of A starts the multiplication. 
 
