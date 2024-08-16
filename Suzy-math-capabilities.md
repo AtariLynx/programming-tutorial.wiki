@@ -35,7 +35,17 @@ Multiplications in Suzy are performed by writing the multiplier to registers D a
 ## Unsigned multiplications
 Multiplications with positive 16-bit numbers can use values ranging from 0 to 65535 ($0000 to $FFFF) for each of the two factors. Suzy uses the registers A and B for the multiplicand, C and D for the multiplier and E, F, G and H for the resultant product, a 32-bit number.
 
-The hardware addresses
+Here are the definitions from lynx.inc with some editing to highlight the groups of addresses. Also note that the address space is not contiguous and has some unused addresses.
+```
+MATHD = $FC52   MATHP = $FC56   MATHH = $FC60    MATHM = $FC6C
+MATHC = $FC53   MATHN = $FC57   MATHG = $FC61    MATHL = $FC6D
+MATHB = $FC54                   MATHF = $FC62    MATHK = $FC6E
+MATHA = $FC55                   MATHE = $FC63    MATHJ = $FC6F
+```
+
+As you can see, the hardware addresses for AB and CD are laid out in reverse order: `MATHD`, `MATHC`, `MATHB` and `MATHA`. You will write the bytes for the values in the multiplication in that exact order for two reasons. 
+1. A write to address `MATHA` The hardware is implemented in such a way that writing to D and B will also write a value $00 to C and A respectively. 
+
 ## Signed multiplications
 
 When performing multiplications with signed math, you can use negative numbers in the range of `-32768` to `+32767` decimal (`$8000` to `$7FFF` in hexadecimal). Suzy executes the signed math by changing the written values to AB and CD to positive values (if necessary) and storing the sign. The original values in AB and CD will have changed before the multiplication. THe calculation is done with positive numbers and after completion the conversion to a negative number will be performed if required based on the stored signs of AB and CD.
