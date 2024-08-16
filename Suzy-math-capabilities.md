@@ -16,13 +16,19 @@ Signed multiplications uses the negative notation for number, as indicated by th
 2. Perform an exclusive or (XOR) operation with the maximum value ($FF for 8-bit and $FFFF for 16-bit numbers)
 3. Add a value of 1
 
-As an example, the negative decimal number -1234 translates to 1234 = $4D2 hexadecimal, which is $4D2 ^ $FFFF + $1 = $FB2D + $1 = $FB2E.
+As an example, the negative number `-$234` translates to a positive value of `$1234`, which becomes `$1234 ^ $FFFF + $1` = `$EDCB + $1` = `$EDCC` as a signed hexadecimal value.
 
-$`$FB2E \times $5678
+```
+-$1234 * $5678 = $EDCC * $5678 = $F9D9FFA0 (signed) = -$6260060 = -103.153.760d
+-$1234 * -$5678 = $EDCC * $A988 = $ (signed) = -$6260060 = -103.153.760d
+```
 
-|---|---|---|---|---|---|
-|decimal|hex|decimal|hex|decimal|multiply|
-|---|---|---|---|---|---|
+| multiplicand | A | B | multiplier | C | D | product | E | F | G | H |
+|:---|:---|:---|:---|:---|:---|:---|:---|:---|:---|:---|
+|$1234|$12|$34|$5678|$56|$78|$06260060|$06|$26|$00|$60|
+
+|multiplicand<br/>decimal|<br/>hex|multiplier<br/>decimal|<br/>hex|product<br/>hex|<br/>decimal|
+|:---|:---|:---|:---|:---|:---|
 |1 |2 |3 |4 |5 |6 |
 
 
