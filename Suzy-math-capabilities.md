@@ -32,9 +32,9 @@ MATHB = $FC54                   MATHF = $FC62    MATHK = $FC6E
 MATHA = $FC55                   MATHE = $FC63    MATHJ = $FC6F
 ```
 
+The addresses form pairs of two or four bytes depending on the mathematical operation you want to perform. The combinations are `ABCD`, `EFGH`, `NP`, `JKLM` as can be seem from the grouping in the address list above, but also `AB` and `CD` in case of a multiplication. It might seem strange that the order of the individual bytes in a group comes reversed when looking from low to high addresses. We will see later how this makes sense.
 
-It is important to note it this implies that the order of writing the individual bytes is very important. 
-Multiplications in Suzy are performed by writing the multiplier to registers D and C, then the multiplicand to B and A. The final write of A starts the multiplication. 
+The behavior of the individual addresses deserves some attention. When writing 2-byte (16-bit) or 4-byte values (32-bit) to the addresses to B, D, F, H, K or M, a `$00` will automatically be written to the nearest byte with a higher address. That will be A, C, G, E, L and J respectively. This is very useful as you will see in a moment.
 
 | Type | Multiplicand | A | B | Multiplier | C | D | Product | E | F | G | H |
 |:---|:---|:---|:---|:---|:---|:---|:---|:---|:---|:---|:---|
@@ -43,12 +43,18 @@ Multiplications in Suzy are performed by writing the multiplier to registers D a
 |signed|-$1234|$ED|$CC|-$5678|$A9|$88|$06260060|$06|$26|$00|$60|
 
 ## Unsigned multiplications
-Multiplications with positive 16-bit numbers can use values ranging from 0 to 65535 ($0000 to $FFFF) for each of the two factors. Suzy uses the registers A and B for the multiplicand, C and D for the multiplier and E, F, G and H for a 32-bit resultant product.
+Multiplications with positive 16-bit numbers can use values ranging from 0 to 65535 ($0000 to $FFFF) for each of the two factors. Suzy uses the registers A and B for the multiplicand, C and D for the multiplier and E, F, G and H for a 32-bit resultant product. In mathematical form this means:
 
 $AB \times CD = EFGH$
 
-As you can see, the hardware addresses for AB and CD are laid out in reverse order: `MATHD`, `MATHC`, `MATHB` and `MATHA`. You will write the bytes for the values in the multiplication in that exact order for two reasons.
-1. A write to address `MATHA` The hardware is implemented in such a way that writing to D and B will also write a value $00 to C and A respectively. 
+Multiplications in Suzy are performed by writing the multiplier to registers D and C, then the multiplicand to B and A. The final write of A starts the multiplication. 
+
+As you saw before, the hardware addresses for AB and CD are laid out in reverse order: `MATHD`, `MATHC`, `MATHB` and `MATHA`. You will write the bytes for the values in the multiplication in that exact order for two reasons:
+
+1. Writing to address `MATHA` starts a multiplication. At that point all bytes must have been written to AB and CD, so MATHA must come last. Because MATHA is the highest address a writing order from MATHD to MATHA is most logical.
+2. Since a write to MATHD clears MATHC, and a write to MATHB clears MATHA, you need to set MATHD before MATHC, and MATHB before MATHA. This avoids overwriting MATHC or MATHA values. You could not really write to MATHA first, as this triggers the start of the operation.
+
+Normal unsigned multiplications take 44 ticks to complete. 
 
 ## Signed multiplications
 
@@ -62,3 +68,4 @@ $$\frac{EFGH}{NP} = ABCD + LM$$
 
 asdas
 
+The real benefit is that when you have a low (single byte) value for AB or CD you can stop after writing the D or B value.
