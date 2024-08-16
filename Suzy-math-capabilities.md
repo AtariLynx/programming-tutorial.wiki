@@ -23,6 +23,16 @@ As an example, the negative number `-$1234` translates to a positive value of `$
 -$1234 * -$5678 = $EDCC * $A988 = $ (signed) = -$6260060 = -103.153.760d
 ```
 
+## Suzy registers 
+Here are the definitions from lynx.inc with some editing to highlight the groups of addresses. Also note that the address space is not contiguous and has some unused addresses.
+```
+MATHD = $FC52   MATHP = $FC56   MATHH = $FC60    MATHM = $FC6C
+MATHC = $FC53   MATHN = $FC57   MATHG = $FC61    MATHL = $FC6D
+MATHB = $FC54                   MATHF = $FC62    MATHK = $FC6E
+MATHA = $FC55                   MATHE = $FC63    MATHJ = $FC6F
+```
+
+
 It is important to note it this implies that the order of writing the individual bytes is very important. 
 Multiplications in Suzy are performed by writing the multiplier to registers D and C, then the multiplicand to B and A. The final write of A starts the multiplication. 
 
@@ -33,17 +43,11 @@ Multiplications in Suzy are performed by writing the multiplier to registers D a
 |signed|-$1234|$ED|$CC|-$5678|$A9|$88|$06260060|$06|$26|$00|$60|
 
 ## Unsigned multiplications
-Multiplications with positive 16-bit numbers can use values ranging from 0 to 65535 ($0000 to $FFFF) for each of the two factors. Suzy uses the registers A and B for the multiplicand, C and D for the multiplier and E, F, G and H for the resultant product, a 32-bit number.
+Multiplications with positive 16-bit numbers can use values ranging from 0 to 65535 ($0000 to $FFFF) for each of the two factors. Suzy uses the registers A and B for the multiplicand, C and D for the multiplier and E, F, G and H for a 32-bit resultant product.
 
-Here are the definitions from lynx.inc with some editing to highlight the groups of addresses. Also note that the address space is not contiguous and has some unused addresses.
-```
-MATHD = $FC52   MATHP = $FC56   MATHH = $FC60    MATHM = $FC6C
-MATHC = $FC53   MATHN = $FC57   MATHG = $FC61    MATHL = $FC6D
-MATHB = $FC54                   MATHF = $FC62    MATHK = $FC6E
-MATHA = $FC55                   MATHE = $FC63    MATHJ = $FC6F
-```
+$AB \times CD = EFGH$
 
-As you can see, the hardware addresses for AB and CD are laid out in reverse order: `MATHD`, `MATHC`, `MATHB` and `MATHA`. You will write the bytes for the values in the multiplication in that exact order for two reasons. 
+As you can see, the hardware addresses for AB and CD are laid out in reverse order: `MATHD`, `MATHC`, `MATHB` and `MATHA`. You will write the bytes for the values in the multiplication in that exact order for two reasons.
 1. A write to address `MATHA` The hardware is implemented in such a way that writing to D and B will also write a value $00 to C and A respectively. 
 
 ## Signed multiplications
