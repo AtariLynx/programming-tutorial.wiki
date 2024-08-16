@@ -11,18 +11,6 @@ For example, multiplying `$1234` by `$5678` as :
 
 $`\$1234 \times \$5678 = \$06260060`$
 
-Signed multiplications uses the negative notation for number, as indicated by the most significant (leftmost) bit for a number. You can calculate the negative number by these steps:
-1. Use absolute (positive) value
-2. Perform an exclusive or (XOR) operation with the maximum value ($FF for 8-bit and $FFFF for 16-bit numbers)
-3. Add a value of 1
-
-As an example, the negative number `-$1234` translates to a positive value of `$1234`, which becomes `$1234 ^ $FFFF + $1` = `$EDCB + $1` = `$EDCC` as a signed hexadecimal value.
-
-```
--$1234 * $5678 = $EDCC * $5678 = $F9D9FFA0 (signed) = -$6260060 = -103.153.760d
--$1234 * -$5678 = $EDCC * $A988 = $ (signed) = -$6260060 = -103.153.760d
-```
-
 ## Suzy registers 
 Here are the definitions from lynx.inc with some editing to highlight the groups of addresses. Also note that the address space is not contiguous and has some unused addresses.
 ```
@@ -58,8 +46,21 @@ Normal unsigned multiplications take 44 ticks to complete.
 
 ## Signed multiplications
 
+Signed multiplications use the negative notation for numbers. The negative flag is indicated by the most significant (leftmost) bit for a number. You can calculate the negative number in hexadecimal notation by following these steps:
+1. Use absolute (positive) value of number
+2. Perform an exclusive or (XOR) operation with the maximum value ($FF for 8-bit, $FFFF for 16-bit numbers and $FFFFFFFF for 32-bit numbers)
+3. Add a value of 1
+
+As an example, the negative number `-$1234` translates to a positive value of `$1234`, which becomes `$1234 ^ $FFFF + $1` = `$EDCB + $1` = `$EDCC` as a signed hexadecimal value.
+
+```
+-$1234 * $5678 = $EDCC * $5678 = $F9D9FFA0 (signed) = -$6260060 = -103.153.760d
+-$1234 * -$5678 = $EDCC * $A988 = $ (signed) = -$6260060 = -103.153.760d
+```
+
 When performing multiplications with signed math, you can use negative numbers in the range of `-32768` to `+32767` decimal (`$8000` to `$7FFF` in hexadecimal). Suzy executes the signed math by changing the written values to AB and CD to positive values (if necessary) and storing the sign. The original values in AB and CD will have changed before the multiplication. THe calculation is done with positive numbers and after completion the conversion to a negative number will be performed if required based on the stored signs of AB and CD.
 
+Strangely enough the value of $0000 is regarded as a negative number. This does not 
 ## Divisions
 
 $\frac{dividend}{divisor} = quotient + remainder$
