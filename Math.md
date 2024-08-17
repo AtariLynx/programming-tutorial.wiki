@@ -27,7 +27,24 @@ In mathematical form multiplications are defined as follows:
 
 $$product = multiplicand \times multiplier$$
 
-Suzy can perform both signed and unsigned multiplications of integer numbers. Signed number can be both positive and negative, as they can have a negative sign. Positive unsigned numbers on the other hand never have a negative sign and will always be positive.
+Suzy can perform both signed and unsigned multiplications of integer numbers. Signed numbers can be both positive and negative, as they can have a negative sign. On the other hand, positive unsigned numbers never have a negative sign and will therefore always be positive. 
+If your numbers have a possibility to be negative, you must choose signed multiplications. If not, your choice doesn't really matter except for one difference between signed and unsigned numbers: the range of values is not the same. 
+
+Unsigned numbers range 
+|Type|#bytes|Signed|Alias|Min|Max|
+|---|---|---|---|---|---|
+|char|1|No|uchar|0|255|
+|signed char|1|Yes|schar|-128|127|
+|short|2|Yes| |0|65535|
+|unsigned short|2|No|ushort|-32768|32767|
+|long|4|Yes| |0|4294967295|
+|unsigned long|4|No|ulong|-2147483648|2147483647|
+
+```C
+#define byte   unsigned char
+```
+
+### Unsigned multiplications
 Let's look at unsigned multiplications first. Suzy uses the registers A and B for the 16-bit multiplicand, C and D for the 16-bit multiplier and E, F, G and H for a 32-bit resultant product. 
 
 Suzy allows you to calculcate the product by specifying the multiplicand and multiplier. You specify each by writing to the `AB` and `CD` pairs of bytes and read the resulting product from `EFGH`:
@@ -43,10 +60,7 @@ Some examples of calculations using Suzy's
 |unsigned|$0000|$00|$00|$5678|$56|$78|$00000000|$00|$00|$00|$00|
 |unsigned|$FFFF|$FF|$FF|$FFFF|$FF|$FF|$FFFE0001|$FF|$FE|$00|$01|
 
-Positive 16-bit numbers can use values ranging from 0 to 65535 ($0000 to $FFFF) for each of the two factors AB and CD. These registers for the individual bytes A through H are located at the respective hardware addresses of MATHA to MATHH. Remember that these are not sequential in the address space. Refer to the table above to see the corresponding address for each register. 
-
-|signed|-$1234|$ED|$CC|$5678|$56|$78|$F9D9FFA0|$F9|$D9|$FF|$A0|
-|signed|-$1234|$ED|$CC|-$5678|$A9|$88|$06260060|$06|$26|$00|$60|
+Unsigned 16-bit numbers represent values ranging from 0 to 65535 ($0000 to $FFFF) for each of the two factors AB and CD. Similarly the 32-bit product is ranged from 0 to 4294967295 (for $00000000 to $FFFFFFFF) like an unsigned long value. These registers for the individual bytes A through H are located at the respective hardware addresses of MATHA to MATHH. Remember that these are not sequential in the address space. Refer to the table above to see the corresponding address for each register.
 
 Multiplications in Suzy are performed by writing the multiplier to registers D and C, then the multiplicand to B and A. The final write of A starts the multiplication. 
 
@@ -82,7 +96,12 @@ As an example, the negative number `-$1234` translates to a positive value of `$
 -$1234 * -$5678 = $EDCC * $A988 = $ (signed) = -$6260060 = -103.153.760d
 ```
 
-When performing multiplications with signed math, you can use negative numbers in the range of `-32768` to `+32767` decimal (`$8000` to `$7FFF` in hexadecimal). Suzy executes the signed math by changing the written values to AB and CD to positive values (if necessary) and storing the sign. The original values in AB and CD will have changed before the multiplication. THe calculation is done with positive numbers and after completion the conversion to a negative number will be performed if required based on the stored signs of AB and CD.
+| Type | Multiplicand | A | B | Multiplier | C | D | Product | E | F | G | H |
+|:---|:---|:---|:---|:---|:---|:---|:---|:---|:---|:---|:---|
+|signed|-$1234|$ED|$CC|$5678|$56|$78|$F9D9FFA0|$F9|$D9|$FF|$A0|
+|signed|-$1234|$ED|$CC|-$5678|$A9|$88|$06260060|$06|$26|$00|$60|
+
+When performing multiplications with signed math, you can use numbers in the range of negative `-32768` to positive `+32767` decimal (`$8000` to `$7FFF` in hexadecimal). Suzy executes the signed math by changing the written values to AB and CD to positive values (if necessary) and storing the sign. The original values in AB and CD will have changed before the multiplication. THe calculation is done with positive numbers and after completion the conversion to a negative number will be performed if required based on the stored signs of AB and CD.
 
 Strangely enough the value of $0000 is regarded as a negative number. This does not 
 ## Divisions
