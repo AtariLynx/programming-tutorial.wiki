@@ -30,16 +30,17 @@ $$product = multiplicand \times multiplier$$
 Suzy can perform both signed and unsigned multiplications of integer numbers. Signed numbers can be both positive and negative, as they can have a negative sign. On the other hand, unsigned numbers never have a negative sign and will therefore always be positive. 
 If your numbers have a possibility to be negative, you must choose signed multiplications. If not, your choice doesn't really matter except for one difference between signed and unsigned numbers: the range of values is not the same. 
 
-Unsigned numbers range 
-|Type|#bytes|Signed|Alias|Min|Max|
-|---|---|---|---|---|---|
-|char|1|No|uchar|0|255|
-|signed char|1|Yes|schar|-128|127|
-|short|2|Yes| |0|65535|
-|unsigned short|2|No|ushort|-32768|32767|
-|long|4|Yes| |0|4294967295|
-|unsigned long|4|No|ulong|-2147483648|2147483647|
+Unsigned numbers ranges:
+|Type|#bytes|Signed|Alias|Min|Max|Min|Max|
+|---|---|---|---|---|---|---|---|
+|char|1|No|uchar|0|255|$00|$FF|
+|signed char|1|Yes|schar|-128|127|$80|$7f|
+|short|2|Yes| |0|65535|$8000|$7FFF|
+|unsigned short|2|No|ushort|-32768|32767|$0000|$FFFF|
+|long|4|Yes| |0|4294967295|$80000000|$7FFFFFFF|
+|unsigned long|4|No|ulong|-2147483648|2147483647|$00000000|$FFFFFFFF|
 
+For the 6502 processor and Suzy chip in particular negative numbers in signed math use "twos complement". 
 In CC65 there is no type `byte` available, but you can use an alias definition if you are more comfortable with this keyword. However, not all IDEs will recognize the alias as a keyword.
 ```C
 #define byte   unsigned char
