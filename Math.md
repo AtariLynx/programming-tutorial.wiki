@@ -1,5 +1,5 @@
 # Math capabilities in Suzy
-The Atari Lynx has hardware support for performing multiplications and divisions. It is capable of multiplying two 16-bit numbers for a 32-bit result and can optionally accumulate the result over multiple calculcations. The divisions take a 32-bit number divided by 16-bit to give a 16-bit result with a 16-bit remainder. It can detect and indicate a divide by zero error. Since the math engine is implemented in hardware, it is much faster in execution than doing this in assembler (or C for that matter).
+The Atari Lynx has hardware support for performing multiplications and divisions. It is capable of multiplying two 16-bit numbers for a 32-bit result and can optionally accumulate the result over multiple calculcations. The divisions take a 32-bit number divided by 16-bit to give a 16-bit result with a 16-bit remainder. It can also detect and indicate a divide by zero error. Since the math engine is implemented in hardware, it is much faster in execution than doing this in assembler (or C for that matter).
 
 All math capabilities are implemented in the Suzy chip. Suzy offers registers via hardware addresses for the two math operations. Some of these are for reading or writing (or both) depending on the type of operation.
 
@@ -22,12 +22,12 @@ The addresses form pairs of two or four bytes depending on the mathematical oper
 
 The behavior of the individual addresses deserves some attention. You will write 2-byte (16-bit) and 4-byte values (32-bit) to the addresses in a specific order and byte by byte. When writing to the addresses of `B`, `D`, `F`, `H`, `K` or `M`, a `$00` value will automatically be set in the nearest byte with a higher address. That will be `A`, `C`, `G`, `E`, `L` and `J` respectively. This is useful in a couple of situations as you will also see later.
 
-### Unsigned multiplications
+## Multiplications in Suzy
 In mathematical form multiplications are defined as follows:
 
 $$product = multiplicand \times multiplier$$
 
-Suzy can perform both signed and unsigned multiplications of integer numbers. Signed numbers can be both positive and negative, as they can have a negative sign. On the other hand, positive unsigned numbers never have a negative sign and will therefore always be positive. 
+Suzy can perform both signed and unsigned multiplications of integer numbers. Signed numbers can be both positive and negative, as they can have a negative sign. On the other hand, unsigned numbers never have a negative sign and will therefore always be positive. 
 If your numbers have a possibility to be negative, you must choose signed multiplications. If not, your choice doesn't really matter except for one difference between signed and unsigned numbers: the range of values is not the same. 
 
 Unsigned numbers range 
@@ -40,9 +40,22 @@ Unsigned numbers range
 |long|4|Yes| |0|4294967295|
 |unsigned long|4|No|ulong|-2147483648|2147483647|
 
+In CC65 there is no type `byte` available, but you can use an alias definition if you are more comfortable with this keyword. However, not all IDEs will recognize the alias as a keyword.
 ```C
 #define byte   unsigned char
 ```
+
+Suzy The main distinction between signed and unsigned math is the choice of your variable types in C. To illustrate this, have a look at the next table. 
+|Value (hex)|Value (bin)|char|uchar|
+|---|---|---|---|
+|$00|b00000000|0|0|
+|$7f|b01111111|127|127|
+|$80|b10000000|-128|128|
+|$81|b10000001|-127|129|
+|$FF|b11111111|-1|255|
+
+You can see that the value of the hex value (or its binary representation) differs as soon as the most significant bit is set. You need to take this into account when performing working with the variables and math operations. 
+
 
 ### Unsigned multiplications
 Let's look at unsigned multiplications first. Suzy uses the registers A and B for the 16-bit multiplicand, C and D for the 16-bit multiplier and E, F, G and H for a 32-bit resultant product. 
