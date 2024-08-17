@@ -20,7 +20,9 @@ SPRSYS = $FC92
 
 The addresses form pairs of two or four bytes depending on the mathematical operation you want to perform. The combinations are `ABCD`, `EFGH`, `NP`, `JKLM` as can be seen from the grouping in the address list above. Suzy also uses `AB` and `CD` in case of multiplication. It might seem strange that the order of the individual bytes in a group comes reversed when looking from low to high addresses. We will see how this does make sense in a moment.
 
-The behavior of the individual addresses deserves some attention. You will write 2-byte (16-bit) and 4-byte values (32-bit) to the addresses in a specific order and byte by byte. When writing to the addresses of `B`, `D`, `F`, `H`, `K` or `M`, a `$00` value will automatically be set in the nearest byte with a higher address. That will be `A`, `C`, `G`, `E`, `L` and `J` respectively. This is useful in a couple of situations as you will also see later.
+The behavior of the individual addresses deserves some attention. You will write 2-byte (16-bit) and 4-byte values (32-bit) to the addresses in a specific order and byte by byte. When writing to the addresses of `B`, `D`, `F`, `H`, `K`, `M` or `P`, a `$00` value will automatically be set in the nearest byte with a higher address. That will be `A`, `C`, `G`, `E`, `L`, `J` and `N` respectively. This is useful in a couple of situations as you will also see later.
+
+> The original Epyx documentation does not mention the `NP` pair, but it does show the same behavior of clearing `N` to $00 when writing to `P`. 
 
 ## Multiplications in Suzy
 In mathematical form multiplications are defined as follows:
@@ -30,9 +32,9 @@ $$product = multiplicand \times multiplier$$
 Suzy can perform both signed and unsigned multiplications of integer numbers. Signed numbers can be both positive and negative, as they can have a negative sign. On the other hand, unsigned numbers never have a negative sign and will therefore always be positive. 
 If your numbers have a possibility to be negative, you must choose signed multiplications. If not, your choice doesn't really matter except for one difference between signed and unsigned numbers: the range of values is not the same. 
 
-Unsigned numbers ranges:
+The table shows the various minimum and maximum values of `char`, `short` and `long` type numbers. These are number types that exist in higher level languages, such as C in cc65 or newcc65.
 |Type|#bytes|Signed|Alias|Min|Max|Min|Max|
-|---|---|---|---|---|---|---|---|
+|:---|:---|:---|:---|:---|:---|:---|:---|
 |char|1|No|uchar|0|255|$00|$FF|
 |signed char|1|Yes|schar|-128|127|$80|$7f|
 |short|2|Yes| |-32768|32767|$8000|$7FFF|
@@ -40,12 +42,7 @@ Unsigned numbers ranges:
 |long|4|Yes| |-2147483648|2147483647|$80000000|$7FFFFFFF|
 |unsigned long|4|No|ulong|0|4294967295|$00000000|$FFFFFFFF|
 
-For the 6502 processor and Suzy chip in particular negative numbers in signed math use "twos complement". 
-
-In CC65 there is no type `byte` available, but you can use an alias definition if you are more comfortable with this keyword. However, not all IDEs will recognize the alias as a keyword.
-```C
-#define byte   unsigned char
-```
+For the 6502 processor and Suzy chip in particular negative numbers in signed math use "twos complement" for 8-bit numbers in the CPU and 16-bit and 32-bit numbers in the math engine of Suzy. 
 
 Suzy The main distinction between signed and unsigned math is the choice of your variable types in C. To illustrate this, have a look at the next table. 
 |Value (hex)|Value (bin)|char|uchar|
@@ -128,6 +125,14 @@ $$\frac{EFGH}{NP} = ABCD + LM$$
 asdas
 
 The real benefit is that when you have a low (single byte) value for AB or CD you can stop after writing the D or B value.
+
+## Math in cc65
+
+In cc65 there is no type `byte` available, but you can use an alias definition if you are more comfortable with this keyword. However, not all IDEs will recognize the alias as a keyword.
+```C
+#define byte   unsigned char
+```
+
 
 ## Specifics of math operations
 - Cannot access Suzy registers during certain operations (which?). If you do, the `UNSAFE_ACCESS` bit in `SPRSYS` is set to `1`
