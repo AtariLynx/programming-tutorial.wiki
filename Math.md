@@ -57,29 +57,29 @@ The main distinction between signed and unsigned math is the meaning of a certai
 You can see that the number for a hex value (or its binary representation) differs as soon as the most significant bit is set. You need to take this into account when performing working with the variables and math operations. This becomes relevant when choosing your variable types in C. We will get back to that later.
 
 ### Unsigned multiplications
-Let's look at unsigned multiplications first. Suzy uses the registers A and B for the 16-bit multiplicand, C and D for the 16-bit multiplier and E, F, G and H for a 32-bit resultant product. 
+Let's look at unsigned multiplications first. Suzy uses the registers `A` and `B` for the 16-bit multiplicand, `C` and `D` for the 16-bit multiplier and `E`, `F`, `G` and `H` for a 32-bit resultant product. 
 
-Suzy allows you to calculcate the product by specifying the multiplicand and multiplier. You specify each by writing to the `AB` and `CD` pairs of bytes and read the resulting product from `EFGH`:
+Suzy allows you to calculate the product by specifying the multiplicand and multiplier. You specify each by writing to the `AB` and `CD` pairs of bytes and read the resulting product from `EFGH`:
 
 $AB \times CD => EFGH$
 
 > Multiplications and divisions for the Lynx are best understood by using the hexadecimal representation of numbers, as this aligns best with the addresses and registers of Suzy. We will use hexadecimal numbers from here on in.
 
 Some examples of calculations using Suzy's 
-| Type | Multiplicand | A | B | Multiplier | C | D | Product | E | F | G | H |
+| Type | Multiplicand | `A` | `B` | Multiplier | `C` | `D` | Product | `E` | `F` | `G` | `H` |
 |:---|:---|:---|:---|:---|:---|:---|:---|:---|:---|:---|:---|
-|unsigned|$1234|$12|$34|$5678|$56|$78|$06260060|$06|$26|$00|$60|
-|unsigned|$0000|$00|$00|$5678|$56|$78|$00000000|$00|$00|$00|$00|
-|unsigned|$FFFF|$FF|$FF|$FFFF|$FF|$FF|$FFFE0001|$FF|$FE|$00|$01|
+|unsigned|`$1234`|`$12`|`$34`|`$5678`|`$56`|`$78`|`$06260060`|`$06`|`$26`|`$00`|`$60`|
+|unsigned|`$0000`|`$00`|`$00`|`$5678`|`$56`|`$78`|`$00000000`|`$00`|`$00`|`$00`|`$00`|
+|unsigned|`$FFFF`|`$FF`|`$FF`|`$FFFF`|`$FF`|`$FF`|`$FFFE0001`|`$FF`|`$FE`|`$00`|`$01`|
 
-Unsigned 16-bit numbers represent values ranging from 0 to 65535 ($0000 to $FFFF) for each of the two factors AB and CD. Similarly the 32-bit product is ranged from 0 to 4294967295 (for $00000000 to $FFFFFFFF) like an unsigned long value. These registers for the individual bytes A through H are located at the respective hardware addresses of MATHA to MATHH. Remember that these are not sequential in the address space. Refer to the table above to see the corresponding address for each register.
+Unsigned 16-bit numbers represent values ranging from 0 to 65535 (`$0000` to `$FFFF`) for each of the two factors `AB` and `CD`. Similarly, the 32-bit product is ranged from 0 to 4294967295 (for `$00000000` to `$FFFFFFFF`) like an unsigned long value. These registers for the individual bytes `A` through `H` are located at the respective hardware addresses of `MATHA` to `MATHH`. Remember that these are not sequential in the address space. Refer to the table above to see the corresponding address for each register.
 
-Multiplications in Suzy are performed by writing the multiplier to registers D and C, then the multiplicand to B and A. The final write of A starts the multiplication. 
+Multiplications in Suzy are performed by writing the multiplier to registers `D` and `C`, then the multiplicand to `B` and `A`. The final write of `A` starts the multiplication. 
 
-As you saw before, the hardware addresses for AB and CD are laid out in reverse order: `MATHD`, `MATHC`, `MATHB` and `MATHA`. You will write the bytes for the values in the multiplication in that exact order for two reasons:
+As you saw before, the hardware addresses for `AB` and `CD` are laid out in reverse order: `MATHD`, `MATHC`, `MATHB` and `MATHA`. You will write the bytes for the values in the multiplication in that exact order for two reasons:
 
-1. Writing to address `MATHA` starts a multiplication. At that point all bytes must have been written to AB and CD, so MATHA must come last. Because MATHA is the highest address a writing order from MATHD to MATHA is most logical.
-2. Since a write to MATHD clears MATHC, and a write to MATHB clears MATHA, you need to set MATHD before MATHC, and MATHB before MATHA. This avoids overwriting MATHC or MATHA values. You could not really write to MATHA first, as this triggers the start of the operation.
+1. Writing to address `MATHA` starts the multiplication process. At that point all bytes must have been written to `AB` and `CD`, so `MATHA` must come last. Because `MATHA` is the highest address a writing order from `MATHD` to `MATHA` is most logical.
+2. Since a write to `MATHD` clears `MATHC`, and a write to `MATHB` clears `MATHA`, you need to set `MATHD` before `MATHC`, and `MATHB` before `MATHA`. This avoids overwriting `MATHC` or `MATHA` values. You could not really write to `MATHA` first, as this triggers the start of the operation.
 
 Normal unsigned multiplications take 44 ticks to complete. You need to wait this time before reading the result from `EFGH` or you will have an intermediate (and often incorrect) result. Suzy offers a `MATHWORKING` flag of value 0x80 in `SPRSYS` that indicates whether a math operation is in progress. When the `MATHWORKING` flag is set, an operation is still underway and you shouldn't read or write to the math registers. 
 You can check whether the math operation is finished with a small piece of code:
@@ -87,11 +87,6 @@ You can check whether the math operation is finished with a small piece of code:
 notready:
   bit SPRSYS
   bmi notready
-```
-or use a function or macro definition in C:
-```C
-#define MATHWAIT asm("notready: bit $fc92"); asm("  bmi notready");
-while (SUZY.sprsys & MATHWORKING != 0) ;
 ```
 
 ## Signed multiplications
@@ -153,6 +148,12 @@ Let's revisit the single, double and quad byte numbers. The table below expands 
 |`unsigned short`|2|No|`ushort`|0|65535|$0000|$FFFF|
 |`long`|4|Yes| |-2147483648|2147483647|$80000000|$7FFFFFFF|
 |`unsigned long`|4|No|`ulong`|0|4294967295|$00000000|$FFFFFFFF|
+
+or use a function or macro definition in C:
+```C
+#define MATHWAIT asm("notready: bit $fc92"); asm("  bmi notready");
+while (SUZY.sprsys & MATHWORKING != 0) ;
+```
 
 ## Specifics of math operations
 - Cannot access Suzy registers during certain operations (which?). If you do, the `UNSAFE_ACCESS` bit in `SPRSYS` is set to `1`
