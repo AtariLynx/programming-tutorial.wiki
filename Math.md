@@ -1,5 +1,7 @@
 # Math capabilities in Suzy
-The Atari Lynx has hardware support for performing multiplications and divisions. It is capable of multiplying two 16-bit numbers for a 32-bit result and can optionally accumulate the result over multiple calculcations. The divisions take a 32-bit number divided by 16-bit to give a 16-bit result with a 16-bit remainder. It can also detect and indicate a divide by zero error. Since the math engine is implemented in hardware, it is much faster in execution than doing this in assembler (or C for that matter).
+The Atari Lynx has Mikey, a customized 65SC02 (65C02 in Lynx II) processor. The 6502, 65C02 and 65SC02 processors can perform single byte add and subtract operations with signed numbers. They have a negative `N` flag to indicate that a number is negative and a carry 'C' flag if addition or subtractions carry over. Additionally, the comparison instructions allow signed and unsigned comparison. This is about as far as math in the CPU goes and it is well documented. Your code can leverage this add, subtract and comparison functionality with the native CPU instruction set of Mikey. 
+
+The Atari Lynx also has hardware support for performing multiplications and divisions. It is capable of multiplying two 16-bit numbers for a 32-bit result and can optionally accumulate the result over multiple calculcations. The divisions take a 32-bit number divided by 16-bit to give a 16-bit result with a 16-bit remainder. It can also detect and indicate a divide by zero error. Since the math engine is implemented in hardware, it is much faster in execution than doing this in assembler (or C for that matter).
 
 All math capabilities are implemented in the Suzy chip. Suzy offers registers via hardware addresses for the two math operations. Some of these are for reading or writing (or both) depending on the type of operation.
 
@@ -8,15 +10,14 @@ There are some specifics and peculiarities we need to look into to understand an
 ## Suzy registers 
 Suzy has a total of 14 value registers with specific purposes. Additionally, it has a status register `SPRSYS` at `$FC92` for setting math behavior and reading details, such as errors.
 
-The assembler include file `lynx.inc` in the `asminc` folder of cc65 holds the definitions for all math registers and their hardware addresses. You can see them in the fragment below, with some editing to highlight the groups of addresses. Note that the address space is not contiguous and has some unused address ranges.
-```
-MATHD = $FC52   MATHP = $FC56   MATHH = $FC60    MATHM = $FC6C
-MATHC = $FC53   MATHN = $FC57   MATHG = $FC61    MATHL = $FC6D
-MATHB = $FC54                   MATHF = $FC62    MATHK = $FC6E
-MATHA = $FC55                   MATHE = $FC63    MATHJ = $FC6F
+You can see the registers and addresses in the table below. Note that the address space is not contiguous and has some unused address ranges.
 
-SPRSYS = $FC92
-```
+|Register|Address|Register|Address|Register|Address|Register|Address|
+|:---|:---|:---|:---|:---|:---|:---|:---|
+|D|`$FC52`|H|`$FC60`|M|`$FC6C`|P|`$FC56`|
+|C|`$FC53`|G|`$FC61`|L|`$FC6D`|N|`$FC57`|
+|B|`$FC54`|F|`$FC62`|K|`$FC6E`|SPRSYS|`$FC92`|
+|A|`$FC55`|E|`$FC63`|J|`$FC6F`|||
 
 The addresses form pairs of two or four bytes depending on the mathematical operation you want to perform. The combinations are `ABCD`, `EFGH`, `NP`, `JKLM` as can be seen from the grouping in the address list above. Suzy also uses `AB` and `CD` in case of multiplication. It might seem strange that the order of the individual bytes in a group comes reversed when looking from low to high addresses. We will see how this does make sense in a moment.
 
@@ -27,9 +28,11 @@ The behavior of the individual addresses deserves some attention. You will write
 ## Multiplications in Suzy
 In mathematical form multiplications are defined as follows:
 
-$$product = multiplicand \times multiplier$$
+$$multiplicand \times multiplier = product$$
 
-Suzy can perform both signed and unsigned multiplications of integer numbers. Signed numbers can be both positive and negative, as they can have a negative sign. On the other hand, unsigned numbers never have a negative sign and will therefore always be positive. 
+The 6502, 65C02 and 65SC02 processors can perform single byte add and subtract operations with signed numbers. It has a negative `N` flag to indicate that a number is negative. This is about as far as math in the CPU goes and it is well documented. 
+
+The Atari Lynx has Mikey, a customized 65SC02 (65C02 in Lynx II) processor, so it can leverage the add and subtract functionality. Suzy can do much more, as it is able to perform both signed and unsigned multiplications of integer numbers. Signed numbers can be both positive and negative, as they can have a negative sign. On the other hand, unsigned numbers never have a negative sign and will therefore always be positive. 
 If your numbers have a possibility to be negative, you must choose signed multiplications. If not, your choice doesn't really matter except for one difference between signed and unsigned numbers: the range of values is not the same. 
 
 The table shows the various minimum and maximum values of `char`, `short` and `long` type numbers. These are number types that exist in higher level languages, such as C in cc65 or newcc65.
@@ -42,9 +45,9 @@ The table shows the various minimum and maximum values of `char`, `short` and `l
 |long|4|Yes| |-2147483648|2147483647|$80000000|$7FFFFFFF|
 |unsigned long|4|No|ulong|0|4294967295|$00000000|$FFFFFFFF|
 
-For the 6502 processor and Suzy chip in particular negative numbers in signed math use "twos complement" for 8-bit numbers in the CPU and 16-bit and 32-bit numbers in the math engine of Suzy. 
+For the 6502 processor and Suzy chip in particular negative numbers in signed math use "twos complement" for 8-bit numbers in the CPU and 16-bit and 32-bit numbers in the math engine of Suzy.
 
-Suzy The main distinction between signed and unsigned math is the choice of your variable types in C. To illustrate this, have a look at the next table. 
+The main distinction between signed and unsigned math is the choice of your variable types in C. To illustrate this, have a look at the next table. 
 |Value (hex)|Value (bin)|char|uchar|
 |---|---|---|---|
 |$00|b00000000|0|0|
@@ -127,6 +130,16 @@ asdas
 The real benefit is that when you have a low (single byte) value for AB or CD you can stop after writing the D or B value.
 
 ## Math in cc65
+
+The assembler include file `lynx.inc` in the `asminc` folder of cc65 holds the definitions for all math registers and their hardware addresses. You can see them in the fragment below, with some editing to highlight the groups of addresses. Note that the address space is not contiguous and has some unused address ranges.
+```
+MATHD = $FC52   MATHP = $FC56   MATHH = $FC60    MATHM = $FC6C
+MATHC = $FC53   MATHN = $FC57   MATHG = $FC61    MATHL = $FC6D
+MATHB = $FC54                   MATHF = $FC62    MATHK = $FC6E
+MATHA = $FC55                   MATHE = $FC63    MATHJ = $FC6F
+
+SPRSYS = $FC92
+```
 
 In cc65 there is no type `byte` available, but you can use an alias definition if you are more comfortable with this keyword. However, not all IDEs will recognize the alias as a keyword.
 ```C
