@@ -74,15 +74,17 @@ Some examples of unsigned multiplications in Suzy with the values in the math re
 
 Unsigned 16-bit numbers represent values ranging from 0 to 65535 (`$0000` to `$FFFF`) for each of the two factors `AB` and `CD`. Similarly, the 32-bit product is ranged from 0 to 4294967295 (for `$00000000` to `$FFFFFFFF`) like an unsigned long value. These registers for the individual bytes `A` through `H` are located at the respective hardware addresses of `MATHA` to `MATHH`. Remember that these are not sequential in the address space. Refer to the table above to see the corresponding address for each register.
 
-Multiplications in Suzy are performed by writing the multiplier to registers `D` and `C`, then the multiplicand to `B` and `A`. The final write of `A` starts the multiplication. 
+Multiplications in Suzy are performed by writing the multiplier to registers `D` and `C`, then the multiplicand to `B` and `A`. The final write of `A` starts the multiplication. After a certain amount of ticks the product of `AB` and `CD` will be available in `EFGH` and you can read the result as a 32-bit number.
 
 As you saw before, the hardware addresses for `AB` and `CD` are laid out in reverse order: `MATHD`, `MATHC`, `MATHB` and `MATHA`. You will write the bytes for the values in the multiplication in that exact order for two reasons:
 
 1. Writing to address `MATHA` starts the multiplication process. At that point all bytes must have been written to `AB` and `CD`, so `MATHA` must come last. Because `MATHA` is the highest address a writing order from `MATHD` to `MATHA` is most logical.
 2. Since a write to `MATHD` clears `MATHC`, and a write to `MATHB` clears `MATHA`, you need to set `MATHD` before `MATHC`, and `MATHB` before `MATHA`. This avoids overwriting `MATHC` or `MATHA` values. You could not really write to `MATHA` first, as this triggers the start of the operation.
 
-Normal unsigned multiplications take 44 ticks to complete. You need to wait this time before reading the result from `EFGH` or you will have an intermediate (and often incorrect) result. Suzy offers a `MATHWORKING` flag of value 0x80 in `SPRSYS` that indicates whether a math operation is in progress. When the `MATHWORKING` flag is set, an operation is still underway and you shouldn't read or write to the math registers. 
-You can check whether the math operation is finished with a small piece of code:
+You read the product of the multiplication from most significant byte (MSB) in `E` to least significant byte (LSB) in `H`. As it is typical to have LSB before MSB in memory it is quite convenient that the addresses run from lowest `MATHH` to highest `MATHE`.
+
+Normal unsigned multiplications take 44 ticks to complete. You need to wait this time before reading the result from `EFGH` or you will have an intermediate (and often incorrect) result. Suzy offers a `MATHWORKING` flag of value 0x80 in `SPRSYS` that indicates whether a math operation is in progress. When the `MATHWORKING` flag is set, an operation is still ongoing and you shouldn't read from or write to the math registers. 
+You can check whether the math operation is finished with a few CPU instructions:
 ```asm
 notready:
   bit SPRSYS
