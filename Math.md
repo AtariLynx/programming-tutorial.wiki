@@ -48,11 +48,11 @@ For the 6502 processor and Suzy chip in particular negative numbers in signed ma
 The main distinction between signed and unsigned math is the meaning of a certain binary value as integer number. To illustrate this, have a look at the next table. 
 |Value (hex)|Value (bin)|Signed byte|Unsigned byte|
 |---|---|---|---|
-|$00|b00000000|0|0|
-|$7f|b01111111|127|127|
-|$80|b10000000|-128|128|
-|$81|b10000001|-127|129|
-|$FF|b11111111|-1|255|
+|`$00`|`b00000000`|0|0|
+|`$7f`|`b01111111`|127|127|
+|`$80`|`b10000000`|-128|128|
+|`$81`|`b10000001`|-127|129|
+|`$FF`|`b11111111`|-1|255|
 
 You can see that the number for a hex value (or its binary representation) differs as soon as the most significant bit is set. You need to take this into account when performing working with the variables and math operations. This becomes relevant when choosing your variable types in C. We will get back to that later.
 
@@ -65,12 +65,12 @@ $AB \times CD => EFGH$
 
 > Multiplications and divisions for the Lynx are best understood by using the hexadecimal representation of numbers, as this aligns best with the addresses and registers of Suzy. We will use hexadecimal numbers from here on in.
 
-Some examples of calculations using Suzy's 
-| Type | Multiplicand | `A` | `B` | Multiplier | `C` | `D` | Product | `E` | `F` | `G` | `H` |
-|:---|:---|:---|:---|:---|:---|:---|:---|:---|:---|:---|:---|
-|unsigned|`$1234`|`$12`|`$34`|`$5678`|`$56`|`$78`|`$06260060`|`$06`|`$26`|`$00`|`$60`|
-|unsigned|`$0000`|`$00`|`$00`|`$5678`|`$56`|`$78`|`$00000000`|`$00`|`$00`|`$00`|`$00`|
-|unsigned|`$FFFF`|`$FF`|`$FF`|`$FFFF`|`$FF`|`$FF`|`$FFFE0001`|`$FF`|`$FE`|`$00`|`$01`|
+Some examples of unsigned multiplications in Suzy with the values in the math registers:
+| Multiplicand | `A` | `B` | Multiplier | `C` | `D` | Product | `E` | `F` | `G` | `H` |
+|:---|:---|:---|:---|:---|:---|:---|:---|:---|:---|:---|
+|`$1234`|`$12`|`$34`|`$5678`|`$56`|`$78`|`$06260060`|`$06`|`$26`|`$00`|`$60`|
+|`$0000`|`$00`|`$00`|`$5678`|`$56`|`$78`|`$00000000`|`$00`|`$00`|`$00`|`$00`|
+|`$FFFF`|`$FF`|`$FF`|`$FFFF`|`$FF`|`$FF`|`$FFFE0001`|`$FF`|`$FE`|`$00`|`$01`|
 
 Unsigned 16-bit numbers represent values ranging from 0 to 65535 (`$0000` to `$FFFF`) for each of the two factors `AB` and `CD`. Similarly, the 32-bit product is ranged from 0 to 4294967295 (for `$00000000` to `$FFFFFFFF`) like an unsigned long value. These registers for the individual bytes `A` through `H` are located at the respective hardware addresses of `MATHA` to `MATHH`. Remember that these are not sequential in the address space. Refer to the table above to see the corresponding address for each register.
 
