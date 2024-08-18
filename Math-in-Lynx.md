@@ -1,7 +1,7 @@
 # Math capabilities in Mikey
 The Atari Lynx has Mikey, a customized 65SC02 (65C02 in Lynx II) processor. The 6502, 65C02 and 65SC02 processors can perform simple math in the form of single byte add and subtract operations. How you interpret the individual bits in a byte allows you to see this as either signed or unsigned numbers representations. 
 The processors have a `N` flag in the status register to indicate that a number has become negative by an operation. A number is negative when the 7th (leftmost and most significant) bit of a byte is set, in line with the 'twos complement' notation for negative numbers. Whenever the 7th bit of a changed byte is set as the result of an operation, the `N` flag is also set. 
-Similarly, the carry 'C' flag is set when additions carry over or subtractions do not borrow, as well as when comparing two numbers. This is about as far as math in the CPU goes and it is well documented. Your code can leverage this add, subtract and comparison functionality with the native 65X02 CPU instruction set of Mikey.
+Similarly, the carry `C` flag is set when additions carry over or subtractions do not borrow, as well as when comparing two numbers. This is about as far as math in the CPU goes and it is well documented. Your code can leverage this add, subtract and comparison functionality with the native 65X02 CPU instruction set of Mikey.
 
 # Extra math capabilities in Suzy
 The Atari Lynx also has hardware support for performing multiplications and divisions. It is capable of multiplying two 16-bit numbers for a 32-bit result and can optionally accumulate the result over multiple calculcations. The divisions take a 32-bit number divided by 16-bit to give a 16-bit result with a 16-bit remainder. It can also detect and indicate a divide by zero error. Since the math engine is implemented in hardware, it is much faster in execution than doing this in assembler (or C for that matter).
@@ -22,7 +22,7 @@ You can see the registers and addresses in the table below. Note that the addres
 |B|`$FC54`|F|`$FC62`|K|`$FC6E`|SPRSYS|`$FC92`|
 |A|`$FC55`|E|`$FC63`|J|`$FC6F`|||
 
-The addresses form pairs of two or four bytes depending on the mathematical operation you want to perform. The combinations are `ABCD`, `EFGH`, `NP`, `JKLM` as can be seen from the grouping in the address list above. Suzy also uses `AB` and `CD` in case of multiplication. It might seem strange that the order of the individual bytes in a group comes reversed when looking from low to high addresses. We will see how this does make sense in a moment.
+The addresses form pairs of two or four bytes depending on the mathematical operation you want to perform. The combinations are `ABCD`, `EFGH`, `NP`, `JKLM` as can be seen from the grouping in the address list above. Suzy also uses `AB` and `CD` in case of multiplication. It might seem strange that the order of the individual bytes in a group is reversed when looking from low to high addresses. We will see how this does make sense in a moment.
 
 The behavior of the individual addresses deserves some attention. You will write 2-byte (16-bit) and 4-byte values (32-bit) to the addresses in a specific order and byte by byte. When writing to the addresses of `B`, `D`, `F`, `H`, `K`, `M` or `P`, a `$00` value will automatically be set in the nearest byte with a higher address. That will be `A`, `C`, `G`, `E`, `L`, `J` and `N` respectively. This is useful in a couple of situations as you will also see later.
 
@@ -96,16 +96,21 @@ notready:
 
 ## Signed multiplications
 
-When performing multiplications with signed math, you can use numbers in the range of negative `-32768` to positive `+32767` decimal (`$8000` to `$7FFF` in hexadecimal) for the multiplicand `AB` and multiplier `CD`. 
+When performing 16 by 16-bit multiplications with signed math, you can use numbers in the range of negative `-32768` to positive `+32767` decimal (`$8000` to `$7FFF` in hexadecimal) for the multiplicand `AB` and multiplier `CD`. The result is a 32-bit number and can range from 
+`-2147483648` to `2147483647` (`$80000000` to `$7FFFFFFF` in hexadecimal).
 
-Signed multiplications use the 'twos complement' notation for negative numbers. The most significant (leftmost) bit for a number acts as the negative flag and values run in opposite direction for high to low. You can calculate the hexadecimal notation for a negative number by following these steps:
+Signed multiplications in Suzy use the 'twos complement' notation for negative numbers. The most significant (leftmost) bit for a number acts as the negative flag and values run in opposite direction for high to low. 
+
+You can see the usefulness of this notation when you count backwards by repeatedly subtracting a value of `1`. Take a single byte and start at `$02` to get `$01` and `$00` next. Reducing by `1` more will make the byte wrap around to `$FF`. This should represent `-1`, which it does in twos complement form. Counting down further you will get to `$80` at `-128`. Subtracting `1` yields `$7F`, which no longer has the most significant (7th) bit set, representing the positive value of `127`.
+
+You can calculate the hexadecimal notation for a negative number by following these steps:
 1. Use absolute (positive) value of the number
 2. Perform an exclusive or (XOR) operation with the maximum value ($FF for 8-bit, $FFFF for 16-bit numbers and $FFFFFFFF for 32-bit numbers)
 3. Add a value of 1
 
 As an example, the negative number `-4660` in decimal (`-$1234` in hexadecimal) translates to a positive value of `4660` or `$1234`. Using the three steps outlined above, this turns into `$1234 ^ $FFFF + $1` = `$EDCB + $1` = `$EDCC` as a signed 'twos complement' hexadecimal value for `-4660`.
 
-Here are some additional examples for 16-bit by 16-bit to 32-bit multiplications:
+Here are some additional examples for 16-bit by 16-bit to 32-bit multiplications in hexadecimal notation:
 ```
 -$1234 * $5678 = $EDCC * $5678 = $F9D9FFA0 (signed) = -$6260060 = -103.153.760d
 -$1234 * -$5678 = $EDCC * $A988 = $ (signed) = -$6260060 = -103.153.760d
@@ -120,9 +125,9 @@ The same Suzy registers are used in unsigned and signed math. The outcome in `EF
 
 Suzy only performs multiplications of positive numbers as it turns out. Internally Suzy will change negative values for `AB` or `CD` after writing the upper byte (MSB) of `C` and `A`. Negative numbers will be converted to positive numbers and have their sign stored. The signs of `AB` and `CD` will be applied to the result in `EFGH` after completion. 
 
-This behavior means that the original values for signed math will change if they are negative. In signed math you cannot reuse the original values of `AB` and `CD` as you would in unsigned math. Moreover, because the write to `MATHA` and `MATHC` will trigger the conversion to positive numbers, you must always write to `MATHC`, even if the 'automatic' value of `$00` caused by a write to `MATHD` would be correct. You will always write to `MATHA` last anyway for the multiplication to start.
+This behavior means that for signed math the original values will change if they are negative. In signed math you cannot reuse the original values of `AB` and `CD` as you would in unsigned math. Moreover, because the write to `MATHA` and `MATHC` will trigger the conversion to positive numbers, you must always write to `MATHC`, even if the 'automatic' value of `$00` caused by a write to `MATHD` would be correct for `CD` values smaller than 256. It is only important and relevant for `MATHC` as you will always write to `MATHA` last anyway for the multiplication to start.
 
-Strangely enough the value of $0000 is regarded as a negative number. This does not 
+Due to a hardware bug in Suzy the value of $0000 is regarded as a negative number, where this would normally be considered a positive number. This does not matter for the correctness of the result as the outcome will have the incorrect sign of zero re-negated in the result.  However, it does also set the `MATHSIGN` flag in `SPRSYS`. You should not rely on only reading `MATHD` when you multiply by zero.
 
 ## Divisions
 
