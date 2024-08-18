@@ -147,13 +147,12 @@ Let's revisit the single, double and quad byte numbers. The table below expands 
 
 |Type|#bytes|Signed|Alias|Min|Max|Min|Max|
 |:---|:---|:---|:---|:---|:---|:---|:---|
-|char|1|No|uchar|0|255|$00|$FF|
-|signed char|1|Yes|schar|-128|127|$80|$7f|
-|short|2|Yes| |-32768|32767|$8000|$7FFF|
-|unsigned short|2|No|ushort|0|65535|$0000|$FFFF|
-|long|4|Yes| |-2147483648|2147483647|$80000000|$7FFFFFFF|
-|unsigned long|4|No|ulong|0|4294967295|$00000000|$FFFFFFFF|
-
+|`char`|1|No|`uchar`|0|255|$00|$FF|
+|`signed char`|1|Yes|`schar`|-128|127|$80|$7f|
+|`short`|2|Yes| |-32768|32767|$8000|$7FFF|
+|`unsigned short`|2|No|`ushort`|0|65535|$0000|$FFFF|
+|`long`|4|Yes| |-2147483648|2147483647|$80000000|$7FFFFFFF|
+|`unsigned long`|4|No|`ulong`|0|4294967295|$00000000|$FFFFFFFF|
 
 ## Specifics of math operations
 - Cannot access Suzy registers during certain operations (which?). If you do, the `UNSAFE_ACCESS` bit in `SPRSYS` is set to `1`
