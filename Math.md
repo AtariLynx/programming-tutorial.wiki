@@ -93,26 +93,34 @@ notready:
 
 ## Signed multiplications
 
-Signed multiplications use the negative notation for numbers. The negative flag is indicated by the most significant (leftmost) bit for a number. You can calculate the negative number in hexadecimal notation by following these steps:
-1. Use absolute (positive) value of number
+When performing multiplications with signed math, you can use numbers in the range of negative `-32768` to positive `+32767` decimal (`$8000` to `$7FFF` in hexadecimal) for the multiplicand `AB` and multiplier `CD`. 
+
+Signed multiplications use the 'twos complement' notation for negative numbers. The most significant (leftmost) bit for a number acts as the negative flag and values run in opposite direction for high to low. You can calculate the hexadecimal notation for a negative number by following these steps:
+1. Use absolute (positive) value of the number
 2. Perform an exclusive or (XOR) operation with the maximum value ($FF for 8-bit, $FFFF for 16-bit numbers and $FFFFFFFF for 32-bit numbers)
 3. Add a value of 1
 
-As an example, the negative number `-$1234` translates to a positive value of `$1234`, which becomes `$1234 ^ $FFFF + $1` = `$EDCB + $1` = `$EDCC` as a signed hexadecimal value.
+As an example, the negative number `-4660` in decimal (`-$1234` in hexadecimal) translates to a positive value of `4660` or `$1234`. Using the three steps outlined above, this turns into `$1234 ^ $FFFF + $1` = `$EDCB + $1` = `$EDCC` as a signed 'twos complement' hexadecimal value for `-4660`.
 
+Here are some additional examples for 16-bit by 16-bit to 32-bit multiplications:
 ```
 -$1234 * $5678 = $EDCC * $5678 = $F9D9FFA0 (signed) = -$6260060 = -103.153.760d
 -$1234 * -$5678 = $EDCC * $A988 = $ (signed) = -$6260060 = -103.153.760d
 ```
 
-| Type | Multiplicand | A | B | Multiplier | C | D | Product | E | F | G | H |
-|:---|:---|:---|:---|:---|:---|:---|:---|:---|:---|:---|:---|
-|signed|-$1234|$ED|$CC|$5678|$56|$78|$F9D9FFA0|$F9|$D9|$FF|$A0|
-|signed|-$1234|$ED|$CC|-$5678|$A9|$88|$06260060|$06|$26|$00|$60|
+The same Suzy registers are used in unsigned and signed math. The outcome in `EFGH` differs for negative numbers obviously. 
 
-When performing multiplications with signed math, you can use numbers in the range of negative `-32768` to positive `+32767` decimal (`$8000` to `$7FFF` in hexadecimal). Suzy executes the signed math by changing the written values to AB and CD to positive values (if necessary) and storing the sign. The original values in AB and CD will have changed before the multiplication. THe calculation is done with positive numbers and after completion the conversion to a negative number will be performed if required based on the stored signs of AB and CD.
+| Multiplicand | A | B | Multiplier | C | D | Product | E | F | G | H |
+|:---|:---|:---|:---|:---|:---|:---|:---|:---|:---|:---|
+|-$1234|$ED|$CC|$5678|$56|$78|$F9D9FFA0|$F9|$D9|$FF|$A0|
+|-$1234|$ED|$CC|-$5678|$A9|$88|$06260060|$06|$26|$00|$60|
+
+Suzy only performs multiplications of positive numbers as it turns out. Internally Suzy will change negative values for `AB` or `CD` after writing the upper byte (MSB) of `C` and `A`. Negative numbers will be converted to positive numbers and have their sign stored. The signs of `AB` and `CD` will be applied to the result in `EFGH` after completion. 
+
+This behavior means that the original values for signed math will change if they are negative. In signed math you cannot reuse the original values of `AB` and `CD` as you would in unsigned math. Moreover, because the write to `MATHA` and `MATHC` will trigger the conversion to positive numbers, you must always write to `MATHC`, even if the 'automatic' value of `$00` caused by a write to `MATHD` would be correct. You will always write to `MATHA` last anyway for the multiplication to start.
 
 Strangely enough the value of $0000 is regarded as a negative number. This does not 
+
 ## Divisions
 
 $\frac{dividend}{divisor} = quotient + remainder$
