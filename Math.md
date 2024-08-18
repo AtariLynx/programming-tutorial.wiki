@@ -30,25 +30,23 @@ In mathematical form multiplications are defined as follows:
 
 $$multiplicand \times multiplier = product$$
 
-The 6502, 65C02 and 65SC02 processors can perform single byte add and subtract operations with signed numbers. It has a negative `N` flag to indicate that a number is negative. This is about as far as math in the CPU goes and it is well documented. 
-
-The Atari Lynx has Mikey, a customized 65SC02 (65C02 in Lynx II) processor, so it can leverage the add and subtract functionality. Suzy can do much more, as it is able to perform both signed and unsigned multiplications of integer numbers. Signed numbers can be both positive and negative, as they can have a negative sign. On the other hand, unsigned numbers never have a negative sign and will therefore always be positive. 
+Suzy can perform both signed and unsigned multiplications of integer numbers. Signed numbers can be both positive and negative, as they can have a negative sign. On the other hand, unsigned numbers never have a negative sign and will therefore always be positive. 
 If your numbers have a possibility to be negative, you must choose signed multiplications. If not, your choice doesn't really matter except for one difference between signed and unsigned numbers: the range of values is not the same. 
 
-The table shows the various minimum and maximum values of `char`, `short` and `long` type numbers. These are number types that exist in higher level languages, such as C in cc65 or newcc65.
-|Type|#bytes|Signed|Alias|Min|Max|Min|Max|
-|:---|:---|:---|:---|:---|:---|:---|:---|
-|char|1|No|uchar|0|255|$00|$FF|
-|signed char|1|Yes|schar|-128|127|$80|$7f|
-|short|2|Yes| |-32768|32767|$8000|$7FFF|
-|unsigned short|2|No|ushort|0|65535|$0000|$FFFF|
-|long|4|Yes| |-2147483648|2147483647|$80000000|$7FFFFFFF|
-|unsigned long|4|No|ulong|0|4294967295|$00000000|$FFFFFFFF|
+The table shows the various minimum and maximum values of single byte (8-bit), double byte (16-bit) and quad byte (32-bit) numbers. These are number types that exist in higher level languages, such as C in cc65 or newcc65.
+|#bits|#bytes|Signed|Min|Max|Min|Max|
+|:---|:---|:---|:---|:---|:---|:---|
+|8-bit|1|No|0|255|$00|$FF|
+|8-bit|1|Yes|-128|127|$80|$7f|
+|16-bit|2|No|0|65535|$0000|$FFFF|
+|16-bit|2|Yes|-32768|32767|$8000|$7FFF|
+|32-bit|4|Yes|-2147483648|2147483647|$80000000|$7FFFFFFF|
+|32-bit|4|No|0|4294967295|$00000000|$FFFFFFFF|
 
 For the 6502 processor and Suzy chip in particular negative numbers in signed math use "twos complement" for 8-bit numbers in the CPU and 16-bit and 32-bit numbers in the math engine of Suzy.
 
-The main distinction between signed and unsigned math is the choice of your variable types in C. To illustrate this, have a look at the next table. 
-|Value (hex)|Value (bin)|char|uchar|
+The main distinction between signed and unsigned math is the meaning of a certain binary value as integer number. To illustrate this, have a look at the next table. 
+|Value (hex)|Value (bin)|Signed byte|Unsigned byte|
 |---|---|---|---|
 |$00|b00000000|0|0|
 |$7f|b01111111|127|127|
@@ -56,8 +54,7 @@ The main distinction between signed and unsigned math is the choice of your vari
 |$81|b10000001|-127|129|
 |$FF|b11111111|-1|255|
 
-You can see that the value of the hex value (or its binary representation) differs as soon as the most significant bit is set. You need to take this into account when performing working with the variables and math operations. 
-
+You can see that the number for a hex value (or its binary representation) differs as soon as the most significant bit is set. You need to take this into account when performing working with the variables and math operations. This becomes relevant when choosing your variable types in C. We will get back to that later.
 
 ### Unsigned multiplications
 Let's look at unsigned multiplications first. Suzy uses the registers A and B for the 16-bit multiplicand, C and D for the 16-bit multiplier and E, F, G and H for a 32-bit resultant product. 
@@ -145,6 +142,17 @@ In cc65 there is no type `byte` available, but you can use an alias definition i
 ```C
 #define byte   unsigned char
 ```
+
+Let's revisit the single, double and quad byte numbers. The table below expands on the previous list of minimum and maximum values for 8, 16 and 32 bit numbers. It shows the keywords `char`, `short` and `long` as variable types corresponding to these respective sizes. The number types exist in higher level languages, such as C in cc65 or newcc65, and is not known in Mikey or Suzy as such. In the Atari Lynx everything is still a byte, although the Suzy math performs 16-bit and 32-bit math operations.
+
+|Type|#bytes|Signed|Alias|Min|Max|Min|Max|
+|:---|:---|:---|:---|:---|:---|:---|:---|
+|char|1|No|uchar|0|255|$00|$FF|
+|signed char|1|Yes|schar|-128|127|$80|$7f|
+|short|2|Yes| |-32768|32767|$8000|$7FFF|
+|unsigned short|2|No|ushort|0|65535|$0000|$FFFF|
+|long|4|Yes| |-2147483648|2147483647|$80000000|$7FFFFFFF|
+|unsigned long|4|No|ulong|0|4294967295|$00000000|$FFFFFFFF|
 
 
 ## Specifics of math operations
