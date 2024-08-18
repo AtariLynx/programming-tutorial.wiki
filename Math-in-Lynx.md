@@ -31,7 +31,9 @@ The behavior of the individual addresses deserves some attention. You will write
 ## Multiplications in Suzy
 In mathematical form multiplications are defined as follows:
 
-$$multiplicand \times multiplier = product$$
+$multiplicand \times multiplier = product$
+
+We will refer to these mathematical names for the various parts of a multiplication.
 
 Suzy can perform both signed and unsigned multiplications of integer numbers. Signed numbers can be both positive and negative, as they can have a negative sign. On the other hand, unsigned numbers never have a negative sign and will therefore always be positive. 
 If your numbers have a possibility to be negative, you must choose signed multiplications. If not, your choice doesn't really matter except for one difference between signed and unsigned numbers: the range of values is not the same. 
