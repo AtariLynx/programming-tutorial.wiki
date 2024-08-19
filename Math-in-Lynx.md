@@ -41,23 +41,23 @@ If your numbers have a possibility to be negative, you must choose signed multip
 The table shows the various minimum and maximum values of single byte (8-bit), double byte (16-bit) and quad byte (32-bit) numbers. These are number types that exist in higher level languages, such as C in cc65 or newcc65.
 |#bits|#bytes|Signed|Min|Max|Min|Max|
 |:---|:---|:---|:---|:---|:---|:---|
-|8-bit|1|No|0|255|$00|$FF|
-|8-bit|1|Yes|-128|127|$80|$7f|
-|16-bit|2|No|0|65535|$0000|$FFFF|
-|16-bit|2|Yes|-32768|32767|$8000|$7FFF|
-|32-bit|4|Yes|-2147483648|2147483647|$80000000|$7FFFFFFF|
-|32-bit|4|No|0|4294967295|$00000000|$FFFFFFFF|
+|8-bit|1|No|`0`|`255`|`$00`|`$FF`|
+|8-bit|1|Yes|`-128`|`127`|`$80`|`$7f`|
+|16-bit|2|No|`0`|`65535`|`$0000`|`$FFFF`|
+|16-bit|2|Yes|`-32768`|`32767`|`$8000`|`$7FFF`|
+|32-bit|4|Yes|`-2147483648`|`2147483647`|`$80000000`|`$7FFFFFFF`|
+|32-bit|4|No|`0`|`4294967295`|`$00000000`|`$FFFFFFFF`|
 
 For the 6502 processor and Suzy chip in particular negative numbers in signed math use "twos complement" for 8-bit numbers in the CPU and 16-bit and 32-bit numbers in the math engine of Suzy.
 
 The main distinction between signed and unsigned math is the meaning of a certain binary value as integer number. To illustrate this, have a look at the next table. 
 |Value (hex)|Value (bin)|Signed byte|Unsigned byte|
 |---|---|---|---|
-|`$00`|`b00000000`|0|0|
-|`$7f`|`b01111111`|127|127|
-|`$80`|`b10000000`|-128|128|
-|`$81`|`b10000001`|-127|129|
-|`$FF`|`b11111111`|-1|255|
+|`$00`|`b00000000`|`0`|`0`|
+|`$7f`|`b01111111`|`127`|`127`|
+|`$80`|`b10000000`|`-128`|`128`|
+|`$81`|`b10000001`|`-127`|`129`|
+|`$FF`|`b11111111`|`-1`|`255`|
 
 You can see that the number for a hex value (or its binary representation) differs as soon as the most significant bit is set. You need to take this into account when performing working with the variables and math operations. This becomes relevant when choosing your variable types in C. We will get back to that later.
 
@@ -77,7 +77,7 @@ Some examples of unsigned multiplications in Suzy with the values in the math re
 |`$0000`|`$00`|`$00`|`$5678`|`$56`|`$78`|`$00000000`|`$00`|`$00`|`$00`|`$00`|
 |`$FFFF`|`$FF`|`$FF`|`$FFFF`|`$FF`|`$FF`|`$FFFE0001`|`$FF`|`$FE`|`$00`|`$01`|
 
-Unsigned 16-bit numbers represent values ranging from 0 to 65535 (`$0000` to `$FFFF`) for each of the two factors `AB` and `CD`. Similarly, the 32-bit product is ranged from 0 to 4294967295 (for `$00000000` to `$FFFFFFFF`) like an unsigned long value. These registers for the individual bytes `A` through `H` are located at the respective hardware addresses of `MATHA` to `MATHH`. Remember that these are not sequential in the address space. Refer to the table above to see the corresponding address for each register.
+Unsigned 16-bit numbers represent values ranging from `0` to `65535` (`$0000` to `$FFFF`) for each of the two factors `AB` and `CD`. Similarly, the 32-bit product is ranged from `0` to `4294967295` (for `$00000000` to `$FFFFFFFF`) like an unsigned long value. These registers for the individual bytes `A` through `H` are located at the respective hardware addresses of `MATHA` to `MATHH`. Remember that these are not sequential in the address space. Refer to the table above to see the corresponding address for each register.
 
 Multiplications in Suzy are performed by writing the multiplier to registers `D` and `C`, then the multiplicand to `B` and `A`. The final write of `A` starts the multiplication. After a certain amount of ticks the product of `AB` and `CD` will be available in `EFGH` and you can read the result as a 32-bit number.
 
@@ -107,7 +107,7 @@ You can see the usefulness of this notation when you count backwards by repeated
 
 You can calculate the hexadecimal notation for a negative number by following these steps:
 1. Use absolute (positive) value of the number
-2. Perform an exclusive or (XOR) operation with the maximum value ($FF for 8-bit, $FFFF for 16-bit numbers and $FFFFFFFF for 32-bit numbers)
+2. Perform an exclusive or (XOR) operation with the maximum value (`$FF` for 8-bit, `$FFFF` for 16-bit numbers and `$FFFFFFFF` for 32-bit numbers)
 3. Add a value of 1
 
 As an example, the negative number `-4660` in decimal (`-$1234` in hexadecimal) translates to a positive value of `4660` or `$1234`. Using the three steps outlined above, this turns into `$1234 ^ $FFFF + $1` = `$EDCB + $1` = `$EDCC` as a signed 'twos complement' hexadecimal value for `-4660`.
@@ -122,14 +122,14 @@ The same Suzy registers are used in unsigned and signed math. The outcome in `EF
 
 | Multiplicand | A | B | Multiplier | C | D | Product | E | F | G | H |
 |:---|:---|:---|:---|:---|:---|:---|:---|:---|:---|:---|
-|-$1234|$ED|$CC|$5678|$56|$78|$F9D9FFA0|$F9|$D9|$FF|$A0|
-|-$1234|$ED|$CC|-$5678|$A9|$88|$06260060|$06|$26|$00|$60|
+|`-$1234`|`$ED`|`$CC`|`$5678`|`$56`|`$78`|`$F9D9FFA0`|`$F9`|`$D9`|`$FF`|`$A0`|
+|`-$1234`|`$ED`|`$CC`|`-$5678`|`$A9`|`$88`|`$06260060`|`$06`|`$26`|`$00`|`$60`|
 
 Suzy only performs multiplications of positive numbers as it turns out. Internally Suzy will change negative values for `AB` or `CD` after writing the upper byte (MSB) of `C` and `A`. Negative numbers will be converted to positive numbers and have their sign stored. The signs of `AB` and `CD` will be applied to the result in `EFGH` after completion. 
 
 This behavior means that for signed math the original values will change if they are negative. In signed math you cannot reuse the original values of `AB` and `CD` as you would in unsigned math. Moreover, because the write to `MATHA` and `MATHC` will trigger the conversion to positive numbers, you must always write to `MATHC`, even if the 'automatic' value of `$00` caused by a write to `MATHD` would be correct for `CD` values smaller than 256. It is only important and relevant for `MATHC` as you will always write to `MATHA` last anyway for the multiplication to start.
 
-Due to a hardware bug in Suzy the value of $0000 is regarded as a negative number, where this would normally be considered a positive number. This does not matter for the correctness of the result as the outcome will have the incorrect sign of zero re-negated in the result.  However, it does also set the `MATHSIGN` flag in `SPRSYS`. You should not rely on only reading `MATHD` when you multiply by zero.
+Due to a hardware bug in Suzy the value of `$0000` is regarded as a negative number, where this would normally be considered a positive number. This does not matter for the correctness of the result as the outcome will have the incorrect sign of zero re-negated in the result.  However, it does also set the `MATHSIGN` flag in `SPRSYS`. You should not rely on only reading `MATHD` when you multiply by zero.
 
 ## Divisions
 
